@@ -1,0 +1,28 @@
+# Python & Flask
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+ENV/
+
+# SQLite & Local Runtime
+instance/
+*.db
+*.sqlite
+*.sqlite3
+uploads/
+
+# Testing & IDE
+.pytest_cache/
+.coverage
+htmlcov/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+.env

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Akses Dibatasi (RBAC Role 2) — SPK UKM Pramuka{% endblock %}
+{% block page_title %}Halaman Khusus Tim Formatur (Role 2){% endblock %}
+{% block page_subtitle %}Sesuai kebijakan RBAC Praktis 2 Role pada PRD, Plotting 10/4 Pa–Pi bersifat rahasia internal Tim Formatur.{% endblock %}
+
+{% block content %}
+  <div class="warm-card max-w-[640px] p-[28px] flex flex-col gap-[16px]">
+    <div class="flex items-center gap-3">
+      <div class="size-[42px] rounded-[12px] bg-[#FEE2E2] flex items-center justify-center shrink-0">
+        <img alt="" class="size-[20px]" src="{{ url_for('static', filename='icons/4d1c7.svg') }}" />
+      </div>
+      <div>
+        <h2 class="text-[16px] font-semibold text-[#221811]">Akses Plotting 10/4 Terkunci untuk Role 1</h2>
+        <p class="text-[12px] text-[#5E4D40]">Saat ini Anda masuk sebagai <strong>{{ role_info.title }}</strong>.</p>
+      </div>
+    </div>
+
+    <p class="text-[13px] text-[#5E4D40] leading-[19px]">
+      Panel penentuan shortlist 10 Putra &amp; 10 Putri hingga 4 Putra &amp; 4 Putri hanya dapat dibuka dan dikunci oleh Role 2 (Tim Formatur / BPH).
+    </p>
+
+    <div class="flex flex-wrap gap-3">
+      <a href="{{ url_for('data_candidates') }}"
+         class="bg-white hover:bg-[#FAF6F0] border border-[#D5C3B0] text-[#221811] rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium">
+        Kembali ke Data Kandidat
+      </a>
+      <a href="{{ url_for('switch_role', role_key='tim_formatur') }}"
+         class="bg-[#7C441E] hover:bg-[#633516] text-white rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium">
+        Beralih ke Role 2 (Mode Uji Demo)
+      </a>
+    </div>
+  </div>
+{% endblock %}

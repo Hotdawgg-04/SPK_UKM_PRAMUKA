@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}Prioritas Kriteria AHP (Ramah User) — SPK UKM Pramuka{% endblock %}
+{% block page_title %}Pengaturan Prioritas Kriteria Seleksi{% endblock %}
+{% block page_subtitle %}Bandingkan tingkat kepentingan antar kriteria secara intuitif — rumus matriks 5×5 &amp; konsistensi dihitung otomatis di latar belakang.{% endblock %}
+
+{% block header_actions %}
+  <button type="button" onclick="openAhpBreakdownModal()"
+          class="bg-[#FEF3C7] hover:bg-[#FDE68A]/70 border border-[#F59E0B] text-[#7C441E] rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px] cursor-pointer">
+    <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/ef0ea.svg') }}" />
+    <span>Breakdown AHP</span>
+  </button>
+  <a href="{{ url_for('audit_formula') }}"
+     class="bg-white hover:bg-[#FAF6F0] border border-[#D5C3B0] text-[#221811] rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px]">
+    <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/1764b.svg') }}" />
+    <span>Menu Audit -&gt;</span>
+  </a>
+  {% if current_role == 'tim_formatur' %}
+  <button type="button" onclick="saveAhpPreferences()"
+          class="bg-[#7C441E] hover:bg-[#633516] text-white rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px] cursor-pointer">
+    <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/b3214.svg') }}" />
+    <span>Simpan Prioritas</span>
+  </button>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+  <!-- Notice Strip (Clean without AI slop pills) -->
+  <div class="bg-[#FBF2E8] border border-[#E5C7A8] rounded-[12px] px-[16px] py-[10px] flex items-start sm:items-center gap-[10px]">
+    <img alt="" class="size-[18px] shrink-0 mt-0.5 sm:mt-0" src="{{ url_for('static', filename='icons/02cac.svg') }}" />
+    <p class="text-[12px] leading-[17px] text-[#5E4D40]">
+      {% if current_role == 'operator_data' %}
+        <strong>Mode Baca Saja (Role 1):</strong> Anda dapat meninjau persentase prioritas aktif. Hanya Role 2 (Tim Formatur) yang dapat mengubah bobot keputusan.
+      {% else %}
+        Tampilan utama menampilkan perbandingan bahasa sehari-hari dan persentase bobot agar mudah dipahami saat musyawarah. Klik &lsquo;Breakdown AHP&rsquo; untuk meninjau matriks normalisasi dan rasio konsistensi.
+      {% endif %}
+    </p>
+  </div>
+
+  <!-- 2-Column Body -->
+  <div class="flex flex-col xl:flex-row gap-[16px] items-start">
+    <!-- Left Column: Friendly Sliders -->
+    <section class="warm-card flex-1 w-full p-[20px] flex flex-col gap-[14px]">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-[16px] font-semibold text-[#221811]">Perbandingan Kepentingan Antar Kriteria</h2>
+        <span class="px-[10px] py-[4px] rounded-full bg-[#F4EDE4] text-[#5E4D40] text-[12px]">4 Pasang Kunci (dari 10 Total)</span>
+      </div>
+
+      <div class="flex flex-col gap-[12px]">
+        {% for sl in sliders %}
+        <div class="bg-[#FAF6F0] border border-[#E8DDD0] rounded-[12px] px-[14px] py-[12px] flex flex-col gap-[10px]">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[13px] font-medium text-[#7C441E]">{{ sl.left }}</span>
+            <span id="badge-{{ sl.id }}" class="px-[10px] py-[3px] rounded-full bg-[#FEF3C7] border border-[#F59E0B] text-[12px] text-[#9A3412]">
+              {{ sl.badge }}
+            </span>
+            <span class="text-[13px] font-medium text-[#221811]">{{ sl.right }}</span>
+          </div>
+
+          <!-- Custom Coklat Pramuka Interactive Range Slider (0..16, center 8 = 1:1) -->
+          <input type="range"
+                 min="0" max="16" value="{{ sl.slider_pos }}"
+                 data-slider-id="{{ sl.id }}"
+                 data-left-short="{{ sl.left.split('•')[1].strip() }}"
+                 data-right-short="{{ sl.right.split('•')[1].strip() }}"
+                 oninput="updateFriendlyAhpSlider(this)"
+                 style="--fill-pct: {{ sl.fill_pct }}%;"
+                 {{ 'disabled' if current_role == 'operator_data' else '' }}
+                 class="pramuka-slider {{ 'opacity-65 cursor-not-allowed' if current_role == 'operator_data' else '' }}" />
+
+          <div class="flex items-center justify-between text-[11px] sm:text-[12px] text-[#8C7A6B]">
+            <span>← Lebih Utamakan Kiri (9×)</span>
+            <span class="text-[#5E4D40]">Seimbang (1:1)</span>
+            <span>Lebih Utamakan Kanan (9×) →</span>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <p class="text-[12px] text-[#5E4D40]">
+        + 6 pasangan perbandingan lanjutan tersimpan rapi &amp; dapat dibuka pada tombol
+        <button type="button" onclick="openAhpBreakdownModal()" class="text-[#7C441E] font-medium underline cursor-pointer">Breakdown Rumus AHP</button>.
+      </p>
+    </section>
+
+    <!-- Right Column (436px) -->
+    <aside class="w-full xl:w-[436px] shrink-0 flex flex-col gap-[14px]">
+      <!-- Green Validity Box -->
+      <div id="ahp-validity-card" class="bg-[#DCFCE7] border border-[#86EFAC] rounded-[14px] p-[18px] flex flex-col gap-[8px]">
+        <div class="flex items-center gap-[10px]">
+          <img alt="" class="size-[22px] shrink-0" src="{{ url_for('static', filename='icons/6853e.svg') }}" />
+          <h3 id="ahp-validity-title" class="text-[16px] font-semibold text-[#166534]">Keputusan Logis &amp; Konsisten (SAH)</h3>
+        </div>
+        <p id="ahp-validity-desc" class="text-[12px] leading-[17px] text-[#166534]">
+          Penilaian perbandingan Anda bebas kontradiksi (rasio deviasi hanya {{ ahp.cr_pct }} dari batas maksimal 10%). Siap dipakai untuk meranking 106 kandidat.
+        </p>
+      </div>
+
+      <!-- Result Percentage Cards -->
+      <div class="warm-card p-[18px] flex flex-col gap-[10px]">
+        <h3 class="text-[16px] font-semibold text-[#221811]">Hasil Persentase Bobot Kriteria</h3>
+        <div class="flex flex-col gap-[8px]">
+          {% for w in ahp.weights %}
+          <div class="bg-[#FAF6F0] rounded-[10px] px-[12px] py-[8px] flex items-center justify-between">
+            <div>
+              <p class="text-[13px] font-medium text-[#221811]">{{ w.code }} • {{ w.name }}</p>
+              <p class="text-[12px] text-[#8C7A6B]">{{ w.scale_short }}</p>
+            </div>
+            <span id="weight-pct-{{ w.code }}" class="text-[16px] font-semibold text-[#7C441E]">{{ w.pct }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Dark Espresso Transparency Callout -->
+      <div class="bg-[#1F140E] border border-[#422E21] rounded-[14px] px-[16px] py-[14px] flex flex-col gap-[10px]">
+        <p class="text-[10px] font-bold tracking-[0.06em] text-[#F59E0B] uppercase">VERIFIKASI TRANSPARANSI RUMUS (FP SPK)</p>
+        <p class="text-[12px] leading-[17px] text-[#FAF6F0]">
+          Butuh melihat tabel pembagian matriks 5×5, Eigenvektor λ_maks = 5,013, dan CI = 0,0033?
+        </p>
+        <a href="{{ url_for('audit_formula') }}"
+           class="bg-[#FEF3C7] hover:bg-[#FDE68A] border border-[#F59E0B] text-[#7C441E] rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center justify-center gap-[8px]">
+          <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/ef0ea.svg') }}" />
+          <span>Buka Menu Audit Rumus AHP–SAW -&gt;</span>
+        </a>
+      </div>
+    </aside>
+  </div>
+
+  <!-- On-Demand Breakdown Modal (Progressive Disclosure Layer) -->
+  <div id="ahp-breakdown-modal" class="hidden fixed inset-0 z-50 bg-[#1F140E]/60 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="warm-card w-full max-w-[780px] overflow-hidden drawer-elevated">
+      <div class="bg-[#1F140E] px-6 py-4 flex items-center justify-between text-[#FAF6F0]">
+        <div>
+          <span class="text-[10px] font-bold tracking-[0.06em] text-[#F59E0B] uppercase">BREAKDOWN MATRIKS &amp; EIGENVEKTOR AHP</span>
+          <h3 class="text-[16px] font-semibold mt-0.5">Pembuktian Matematis Pembobotan Kriteria (5×5)</h3>
+        </div>
+        <button type="button" onclick="closeAhpBreakdownModal()" class="px-3 py-1.5 rounded-[8px] bg-[#2E1F16] border border-[#5E4D40] text-[12px] text-[#FDE68A] cursor-pointer">
+          Tutup
+        </button>
+      </div>
+      <div class="p-6 flex flex-col gap-4 bg-white">
+        <div class="overflow-x-auto border border-[#E8DDD0] rounded-[10px]">
+          <table class="w-full text-left border-collapse text-[12px]">
+            <thead>
+              <tr class="bg-[#F4EDE4] text-[10px] font-bold uppercase tracking-[0.06em] text-[#5E4D40] border-b border-[#E8DDD0]">
+                <th class="py-2.5 px-3">Kriteria</th>
+                <th class="py-2.5 px-3">C1</th>
+                <th class="py-2.5 px-3">C2</th>
+                <th class="py-2.5 px-3">C3</th>
+                <th class="py-2.5 px-3">C4</th>
+                <th class="py-2.5 px-3">C5</th>
+                <th class="py-2.5 px-3">Bobot (w)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#E8DDD0]">
+              {% for row in matrix_rows %}
+              <tr class="{{ 'bg-[#FAF6F0]' if loop.index is even else '' }}">
+                <td class="py-2 px-3 font-medium">{{ row.code }}</td>
+                {% for val in row.norm %}
+                <td class="py-2 px-3">{{ val }}</td>
+                {% endfor %}
+                <td class="py-2 px-3 font-semibold text-[#7C441E]">{{ row.w }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-[12px]">
+          <div class="bg-[#FAF6F0] border border-[#E8DDD0] rounded-[10px] p-3">
+            <p class="text-[10px] font-bold text-[#7C441E] uppercase">λ_maks</p>
+            <p class="text-[15px] font-bold text-[#221811] mt-0.5">5,0133</p>
+          </div>
+          <div class="bg-[#FAF6F0] border border-[#E8DDD0] rounded-[10px] p-3">
+            <p class="text-[10px] font-bold text-[#7C441E] uppercase">CI</p>
+            <p class="text-[15px] font-bold text-[#221811] mt-0.5">0,0033</p>
+          </div>
+          <div class="bg-[#FAF6F0] border border-[#E8DDD0] rounded-[10px] p-3">
+            <p class="text-[10px] font-bold text-[#7C441E] uppercase">RI (n = 5)</p>
+            <p class="text-[15px] font-bold text-[#221811] mt-0.5">1,1200</p>
+          </div>
+          <div class="bg-[#DCFCE7] border border-[#86EFAC] rounded-[10px] p-3">
+            <p class="text-[10px] font-bold text-[#166534] uppercase">CR ≤ 0,10</p>
+            <p class="text-[15px] font-bold text-[#166534] mt-0.5">0,0030 (SAH)</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

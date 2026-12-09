@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}Plotting 10/4 Putra &amp; Putri — SPK UKM Pramuka{% endblock %}
+{% block page_title %}Plotting Kandidat 10 Besar → 4 Besar (Putra &amp; Putri){% endblock %}
+{% block page_subtitle %}Memilih kuota kandidat terbaik dari masing-masing satuan menuju tahap pengumuman pencoblosan 4 Putra &amp; 4 Putri.{% endblock %}
+
+{% block header_actions %}
+  <a href="{{ url_for('privacy_export') }}"
+     class="bg-white hover:bg-[#FAF6F0] border border-[#D5C3B0] text-[#221811] rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px]">
+    <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/1764b.svg') }}" />
+    <span>Buka Berita Acara PDF -&gt;</span>
+  </a>
+  <button type="button" onclick="lockPlottingShortlist()"
+          class="bg-[#7C441E] hover:bg-[#633516] text-white rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px] cursor-pointer">
+    <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/80ac9.svg') }}" />
+    <span id="lock-plotting-label">Kunci Hasil Plotting</span>
+  </button>
+{% endblock %}
+
+{% block content %}
+  <!-- Top Plotting Banner -->
+  <div class="warm-card p-[14px] flex flex-wrap items-center justify-between gap-2.5">
+    <div class="flex flex-wrap items-center gap-[10px]">
+      <span class="px-[10px] py-[4px] rounded-full bg-[#FBF2E8] border border-[#E5C7A8] text-[12px] text-[#7C441E]">
+        Tahap 5: 10 Putra + 10 Putri (Internal)
+      </span>
+      <span class="inline-flex items-center gap-[6px] px-[10px] py-[4px] rounded-full bg-[#FEF3C7] border border-[#F59E0B] text-[12px] text-[#9A3412]">
+        <img alt="" class="size-[13px]" src="{{ url_for('static', filename='icons/4984b.svg') }}" />
+        <span>Tahap 6: 4 Putra + 4 Putri (Diumumkan Pencoblosan)</span>
+      </span>
+    </div>
+    <p id="plotting-status-text" class="text-[13px] font-medium text-[#166534]">Status: Pleno Siap Ditetapkan</p>
+  </div>
+
+  <!-- Dual Unit Columns -->
+  <div class="grid grid-cols-1 xl:grid-cols-2 gap-[16px]">
+    <!-- Satuan Putra -->
+    <section class="warm-card border-[#7DD3FC] p-[18px] flex flex-col gap-[12px]">
+      <div class="bg-[#E0F2FE] rounded-[10px] px-[14px] py-[10px] flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-[14px] font-semibold text-[#075985]">SATUAN PUTRA — PANGLIMA SUDIRMAN</h2>
+          <p class="text-[12px] text-[#075985]">Dari 29 Anggota Aktif</p>
+        </div>
+        <span id="putra-quota-badge" class="px-[10px] py-[4px] rounded-full bg-white text-[#075985] text-[12px] font-medium shrink-0">
+          4 Lolos / 10 Plot
+        </span>
+      </div>
+
+      <div class="flex flex-col gap-[8px]">
+        {% for p in putra %}
+        <div class="flex items-center justify-between gap-2 px-[12px] py-[9px] rounded-[10px] border {{ 'bg-[#FAF6F0] border-[#E5C7A8]' if p.is_top4 else 'bg-white border-[#E8DDD0]' }}">
+          <div class="flex items-center gap-[10px] min-w-0">
+            <span class="px-[10px] py-[3px] rounded-full text-[12px] shrink-0 {{ 'bg-[#7C441E] text-white' if p.is_top4 else 'bg-[#F4EDE4] text-[#5E4D40]' }}">
+              {{ p.rank_unit }}
+            </span>
+            <div class="min-w-0">
+              <p class="text-[13px] font-medium text-[#221811] truncate">{{ p.code }} • {{ p.name }}</p>
+              <p class="text-[12px] text-[#8C7A6B]">{{ p.global_rank }}</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-[8px] shrink-0">
+            <span class="text-[14px] font-semibold text-[#7C441E]">{{ p.score }}</span>
+            <button type="button" onclick="togglePlottingStage(this, 'putra')"
+                    data-stage="{{ 'top4' if p.is_top4 else 'top10' }}"
+                    class="px-[10px] py-[3px] rounded-full text-[12px] cursor-pointer {{ 'bg-[#FEF3C7] border border-[#F59E0B] text-[#9A3412]' if p.is_top4 else 'bg-[#F4EDE4] text-[#5E4D40]' }}">
+              {{ '4 Besar Final' if p.is_top4 else '10 Besar Plot' }}
+            </button>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- Satuan Putri -->
+    <section class="warm-card border-[#E879F9] p-[18px] flex flex-col gap-[12px]">
+      <div class="bg-[#FAE8FF] rounded-[10px] px-[14px] py-[10px] flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-[14px] font-semibold text-[#86198F]">SATUAN PUTRI — RA KARTINI</h2>
+          <p class="text-[12px] text-[#86198F]">Dari 77 Anggota Aktif</p>
+        </div>
+        <span id="putri-quota-badge" class="px-[10px] py-[4px] rounded-full bg-white text-[#86198F] text-[12px] font-medium shrink-0">
+          4 Lolos / 10 Plot
+        </span>
+      </div>
+
+      <div class="flex flex-col gap-[8px]">
+        {% for p in putri %}
+        <div class="flex items-center justify-between gap-2 px-[12px] py-[9px] rounded-[10px] border {{ 'bg-[#FAF6F0] border-[#E5C7A8]' if p.is_top4 else 'bg-white border-[#E8DDD0]' }}">
+          <div class="flex items-center gap-[10px] min-w-0">
+            <span class="px-[10px] py-[3px] rounded-full text-[12px] shrink-0 {{ 'bg-[#7C441E] text-white' if p.is_top4 else 'bg-[#F4EDE4] text-[#5E4D40]' }}">
+              {{ p.rank_unit }}
+            </span>
+            <div class="min-w-0">
+              <p class="text-[13px] font-medium text-[#221811] truncate">{{ p.code }} • {{ p.name }}</p>
+              <p class="text-[12px] text-[#8C7A6B]">{{ p.global_rank }}</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-[8px] shrink-0">
+            <span class="text-[14px] font-semibold text-[#7C441E]">{{ p.score }}</span>
+            <button type="button" onclick="togglePlottingStage(this, 'putri')"
+                    data-stage="{{ 'top4' if p.is_top4 else 'top10' }}"
+                    class="px-[10px] py-[3px] rounded-full text-[12px] cursor-pointer {{ 'bg-[#FEF3C7] border border-[#F59E0B] text-[#9A3412]' if p.is_top4 else 'bg-[#F4EDE4] text-[#5E4D40]' }}">
+              {{ '4 Besar Final' if p.is_top4 else '10 Besar Plot' }}
+            </button>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+
+  <!-- Dark Espresso Boundary Footer -->
+  <div class="bg-[#2E1F16] rounded-[12px] px-[14px] py-[10px] flex items-start sm:items-center gap-[10px]">
+    <img alt="" class="size-[18px] shrink-0 mt-0.5 sm:mt-0" src="{{ url_for('static', filename='icons/12e8e.svg') }}" />
+    <p class="text-[12px] leading-[17px] text-[#FAF6F0]">
+      Batas Sistem Pendukung Keputusan: Pencoblosan kandidat 4 Pa &amp; 4 Pi, Uji Kelayakan Visi-Misi, dan Penetapan 1 Ketua UKM dilakukan di Forum Musyawarah (di luar SPK).
+    </p>
+  </div>
+{% endblock %}

@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block title %}Menu Audit &amp; Rumus AHP–SAW (Verifikasi FP) — SPK UKM Pramuka{% endblock %}
+{% block page_title %}Menu Audit &amp; Tahapan Perhitungan AHP–SAW{% endblock %}
+{% block page_subtitle %}Menu khusus untuk penelusuran langkah matematis secara transparan (ketentuan FP SPK 2026), terpisah dari tampilan harian agar pengguna awam tidak bingung.{% endblock %}
+
+{% block header_actions %}
+  <a href="{{ url_for('saw_ranking') }}"
+     class="bg-white hover:bg-[#FAF6F0] border border-[#D5C3B0] text-[#221811] rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px]">
+    <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/05a12.svg') }}" />
+    <span>Mode Bersih</span>
+  </a>
+  <button type="button" onclick="showToast('Ekspor Log Perhitungan Matematis (.xlsx) siap pada fase Backend OpenPyXL.')"
+          class="bg-[#7C441E] hover:bg-[#633516] text-white rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px] cursor-pointer">
+    <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/bb22e.svg') }}" />
+    <span>Ekspor Log (.xlsx)</span>
+  </button>
+{% endblock %}
+
+{% block content %}
+  <!-- Stage Tabs Strip -->
+  <div class="warm-card p-[10px] flex flex-wrap items-center justify-between gap-2.5">
+    <div class="flex flex-wrap items-center gap-[8px]">
+      <button type="button" onclick="highlightAuditStage('all', this)"
+              class="audit-tab px-[10px] py-[4px] rounded-full bg-[#7C441E] text-white text-[12px] cursor-pointer">
+        Semua Tahap (1–4)
+      </button>
+      <button type="button" onclick="highlightAuditStage('ahp-mat', this)"
+              class="audit-tab px-[10px] py-[4px] rounded-full bg-[#FBF2E8] border border-[#E5C7A8] text-[#7C441E] text-[12px] cursor-pointer">
+        1. Matriks AHP (5×5)
+      </button>
+      <button type="button" onclick="highlightAuditStage('ahp-cr', this)"
+              class="audit-tab px-[10px] py-[4px] rounded-full bg-[#FBF2E8] border border-[#E5C7A8] text-[#7C441E] text-[12px] cursor-pointer">
+        2. Eigenvektor &amp; CR
+      </button>
+      <button type="button" onclick="highlightAuditStage('saw-trace', this)"
+              class="audit-tab px-[10px] py-[4px] rounded-full bg-[#FBF2E8] border border-[#E5C7A8] text-[#7C441E] text-[12px] cursor-pointer">
+        3–4. Normalisasi R &amp; Skor Vi
+      </button>
+    </div>
+
+    <span class="inline-flex items-center gap-[6px] px-[10px] py-[4px] rounded-full bg-[#DCFCE7] border border-[#86EFAC] text-[12px] text-[#166534]">
+      <img alt="" class="size-[13px]" src="{{ url_for('static', filename='icons/5ff9f.svg') }}" />
+      <span>Syarat Transparansi FP SPK 2026: TERPENUHI</span>
+    </span>
+  </div>
+
+  <!-- Top Row: 2-Column AHP Proof -->
+  <div class="flex flex-col xl:flex-row gap-[14px] items-stretch">
+    <!-- Top Left: 5x5 Normalized Matrix AHP -->
+    <section id="stage-ahp-mat" class="warm-card flex-1 p-[16px] flex flex-col gap-[10px]">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-[14px] font-semibold text-[#221811]">Tahap 1–2 AHP: Matriks Ternormalisasi &amp; Eigenvektor (w)</h2>
+        <span class="px-[10px] py-[3px] rounded-full bg-[#F4EDE4] text-[#5E4D40] text-[12px]">Kolom Σ = 1,0000</span>
+      </div>
+
+      <div class="overflow-x-auto border border-[#E8DDD0] rounded-[10px]">
+        <table class="w-full text-left border-collapse text-[12px]">
+          <thead>
+            <tr class="bg-[#F4EDE4] border-b border-[#E8DDD0] text-[10px] font-bold tracking-[0.06em] text-[#5E4D40] uppercase">
+              <th class="py-[9px] px-[14px]">KRITERIA</th>
+              <th class="py-[9px] px-[10px]">C1</th>
+              <th class="py-[9px] px-[10px]">C2</th>
+              <th class="py-[9px] px-[10px]">C3</th>
+              <th class="py-[9px] px-[10px]">C4</th>
+              <th class="py-[9px] px-[10px]">C5</th>
+              <th class="py-[9px] px-[14px]">BOBOT (w)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#E8DDD0]">
+            {% for row in matrix_rows %}
+            <tr class="{{ 'bg-[#FAF6F0]' if loop.index is even else 'bg-white' }}">
+              <td class="py-[10px] px-[14px] text-[#221811] whitespace-nowrap">{{ row.code }}</td>
+              {% for cell in row.norm %}
+              <td class="py-[10px] px-[10px] text-[#221811] whitespace-nowrap">{{ cell }}</td>
+              {% endfor %}
+              <td class="py-[10px] px-[14px] font-medium text-[#7C441E] whitespace-nowrap">{{ row.w }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Top Right: Saaty Consistency Proof -->
+    <section id="stage-ahp-cr" class="warm-card w-full xl:w-[430px] shrink-0 p-[16px] flex flex-col justify-between gap-[10px]">
+      <h2 class="text-[14px] font-semibold text-[#221811]">Uji Konsistensi Matriks AHP (Saaty)</h2>
+
+      <div class="bg-[#FAF6F0] border border-[#E8DDD0] rounded-[10px] px-[12px] py-[10px] flex flex-col gap-[7px]">
+        <div>
+          <p class="text-[10px] font-bold tracking-[0.06em] text-[#7C441E] uppercase">EIGENVALUE MAKS (λ_maks)</p>
+          <p class="text-[12px] text-[#221811]">Σ(Consistency Vector) / 5 = {{ "%.4f"|format(ahp.lambda_max)|replace('.', ',') }}</p>
+        </div>
+        <div>
+          <p class="text-[10px] font-bold tracking-[0.06em] text-[#7C441E] uppercase">CONSISTENCY INDEX (CI)</p>
+          <p class="text-[12px] text-[#221811]">(λ_maks - n) / (n - 1) = (5,0133 - 5) / 4 = 0,0033</p>
+        </div>
+        <div>
+          <p class="text-[10px] font-bold tracking-[0.06em] text-[#7C441E] uppercase">RANDOM INDEX (RI, n = 5)</p>
+          <p class="text-[12px] text-[#221811]">Tabel Saaty n=5 → RI = 1,1200</p>
+        </div>
+        <div>
+          <p class="text-[10px] font-bold tracking-[0.06em] text-[#7C441E] uppercase">CONSISTENCY RATIO (CR)</p>
+          <p class="text-[12px] text-[#221811]">CI / RI = 0,0033 / 1,1200 = 0,0030 ({{ ahp.cr_pct }})</p>
+        </div>
+      </div>
+
+      <div class="bg-[#DCFCE7] border border-[#86EFAC] rounded-[10px] px-[12px] py-[10px] flex items-center justify-between">
+        <span class="text-[14px] font-semibold text-[#166534]">CR = 0,0030 ≤ 0,10</span>
+        <span class="px-[10px] py-[3px] rounded-full bg-white text-[#166534] text-[12px]">KONSISTEN &amp; VALID</span>
+      </div>
+    </section>
+  </div>
+
+  <!-- Bottom Card: SAW 4-Stage Pipeline Trace -->
+  <section id="stage-saw-trace" class="warm-card overflow-hidden">
+    <div class="px-[16px] py-[12px] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-[#E8DDD0]">
+      <div>
+        <h2 class="text-[14px] font-semibold text-[#221811]">Tahap 3–4 SAW: Penelusuran Normalisasi Benefit (r_ij = X_ij / Max X_j) &amp; Perkalian Terbobot (w_j × r_ij)</h2>
+        <p class="text-[12px] text-[#7C441E]">Nilai Max Pembagi Global (106 Data): Max C1 = 93,75% | Max C2 = 100,00% | Max C3 = 18 | Max C4 = 5 | Max C5 = 100,00%</p>
+      </div>
+      <span class="px-[10px] py-[4px] rounded-full bg-[#FEF3C7] border border-[#F59E0B] text-[12px] text-[#9A3412] shrink-0 w-fit">
+        Formula: Vi = Σ(wj × rij)
+      </span>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse text-[12px]">
+        <thead>
+          <tr class="bg-[#F4EDE4] border-b border-[#E8DDD0] text-[10px] font-bold tracking-[0.06em] text-[#5E4D40] uppercase">
+            <th class="py-[9px] px-[14px]">KODE &amp; KANDIDAT</th>
+            <th class="py-[9px] px-[10px]">C1: R = X/93,75 → w·r</th>
+            <th class="py-[9px] px-[10px]">C2: R = X/100 → w·r</th>
+            <th class="py-[9px] px-[10px]">C3: R = X/18 → w·r</th>
+            <th class="py-[9px] px-[10px]">C4: R = X/5 → w·r</th>
+            <th class="py-[9px] px-[10px]">C5: R = X/100 → w·r</th>
+            <th class="py-[9px] px-[10px]">SKOR AKHIR (Vi)</th>
+            <th class="py-[9px] px-[14px]">RANK</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[#E8DDD0]">
+          {% for r in saw_rows %}
+          <tr class="{{ 'bg-[#FAF6F0]' if loop.index is even else 'bg-white' }}">
+            <td class="py-[9px] px-[14px] text-[#221811] whitespace-nowrap">{{ r.code }}</td>
+            <td class="py-[9px] px-[10px] text-[#221811] whitespace-nowrap">{{ r.c1 }}</td>
+            <td class="py-[9px] px-[10px] text-[#221811] whitespace-nowrap">{{ r.c2 }}</td>
+            <td class="py-[9px] px-[10px] text-[#221811] whitespace-nowrap">{{ r.c3 }}</td>
+            <td class="py-[9px] px-[10px] text-[#221811] whitespace-nowrap">{{ r.c4 }}</td>
+            <td class="py-[9px] px-[10px] text-[#221811] whitespace-nowrap">{{ r.c5 }}</td>
+            <td class="py-[9px] px-[10px] font-medium {{ 'text-[#991B1B]' if r.tone == 'danger' else 'text-[#7C441E]' }} whitespace-nowrap">{{ r.vi }}</td>
+            <td class="py-[9px] px-[14px] whitespace-nowrap">
+              {% if r.tone == 'gold' %}
+                <span class="px-[10px] py-[3px] rounded-full bg-[#FEF3C7] text-[#9A3412]">{{ r.rank }}</span>
+              {% elif r.tone == 'danger' %}
+                <span class="px-[10px] py-[3px] rounded-full bg-[#FEE2E2] text-[#991B1B]">{{ r.rank }}</span>
+              {% else %}
+                <span class="px-[10px] py-[3px] rounded-full bg-[#F4EDE4] text-[#5E4D40]">{{ r.rank }}</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}

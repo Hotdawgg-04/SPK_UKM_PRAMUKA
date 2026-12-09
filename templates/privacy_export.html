@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}Mode Privasi &amp; Ekspor Berita Acara — SPK UKM Pramuka{% endblock %}
+{% block page_title %}Mode Privasi Pleno &amp; Cetak Berita Acara Resmi{% endblock %}
+{% block page_subtitle %}Anonimkan identitas calon selama rapat internal agar penilaian tetap objektif sebelum diumumkan resmi.{% endblock %}
+
+{% block header_actions %}
+  <button type="button" onclick="showToast('Ekspor Rekapitulasi (.xlsx) via OpenPyXL siap di fase Backend.')"
+          class="bg-white hover:bg-[#FAF6F0] border border-[#D5C3B0] text-[#221811] rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px] cursor-pointer">
+    <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/1e446.svg') }}" />
+    <span>Unduh Excel (.xlsx)</span>
+  </button>
+  <button type="button" onclick="window.print()"
+          class="bg-[#7C441E] hover:bg-[#633516] text-white rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px] cursor-pointer">
+    <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/62895.svg') }}" />
+    <span>Cetak Berita Acara A4</span>
+  </button>
+{% endblock %}
+
+{% block content %}
+  <div class="flex flex-col xl:flex-row gap-[18px] items-start">
+    <!-- Left Column: Privacy Controls -->
+    <aside class="no-print warm-card w-full xl:w-[424px] shrink-0 p-[20px] flex flex-col gap-[16px]">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-[16px] font-semibold text-[#221811]">Kontrol Privasi Pleno</h2>
+        <span id="privacy-master-badge" class="inline-flex items-center gap-[6px] px-[10px] py-[4px] rounded-full bg-[#7C441E] text-white text-[12px]">
+          <img alt="" class="size-[13px]" src="{{ url_for('static', filename='icons/b4efe.svg') }}" />
+          <span id="privacy-master-text">AKTIF</span>
+        </span>
+      </div>
+
+      <!-- Toggle 1: Anonymize Names -->
+      <label class="bg-[#FAF6F0] border border-[#E8DDD0] rounded-[12px] px-[14px] py-[12px] flex items-center justify-between gap-3 cursor-pointer">
+        <div>
+          <p class="text-[13px] font-medium text-[#221811]">Mode Anonim (Kode A001–A106)</p>
+          <p class="text-[12px] leading-[17px] text-[#5E4D40]">Menyembunyikan nama lengkap calon pada proyektor sidang pleno</p>
+        </div>
+        <input type="checkbox" id="toggle-anon" checked onchange="updatePrivacyPreview()" class="sr-only peer" />
+        <div class="w-[44px] h-[24px] rounded-full bg-[#D5C3B0] peer-checked:bg-[#7C441E] p-[3px] flex items-center transition-colors shrink-0">
+          <div id="knob-anon" class="size-[18px] rounded-full bg-white shadow transform translate-x-[20px] transition-transform"></div>
+        </div>
+      </label>
+
+      <!-- Toggle 2: Hide NPM -->
+      <label class="bg-[#FAF6F0] border border-[#E8DDD0] rounded-[12px] px-[14px] py-[12px] flex items-center justify-between gap-3 cursor-pointer">
+        <div>
+          <p class="text-[13px] font-medium text-[#221811]">Sembunyikan NPM &amp; Program Studi</p>
+          <p class="text-[12px] leading-[17px] text-[#5E4D40]">Menampilkan kode unik &amp; satuan Pa/Pi saja</p>
+        </div>
+        <input type="checkbox" id="toggle-npm" checked onchange="updatePrivacyPreview()" class="sr-only peer" />
+        <div class="w-[44px] h-[24px] rounded-full bg-[#D5C3B0] peer-checked:bg-[#7C441E] p-[3px] flex items-center transition-colors shrink-0">
+          <div id="knob-npm" class="size-[18px] rounded-full bg-white shadow transform translate-x-[20px] transition-transform"></div>
+        </div>
+      </label>
+
+      <!-- Toggle 3: Hide Formulas -->
+      <label class="bg-[#FAF6F0] border border-[#E8DDD0] rounded-[12px] px-[14px] py-[12px] flex items-center justify-between gap-3 cursor-pointer">
+        <div>
+          <p class="text-[13px] font-medium text-[#221811]">Sembunyikan Rumus Matematis</p>
+          <p class="text-[12px] leading-[17px] text-[#5E4D40]">Hanya mencetak skor akhir &amp; bobot AHP yang telah sah</p>
+        </div>
+        <input type="checkbox" id="toggle-noformula" checked onchange="updatePrivacyPreview()" class="sr-only peer" />
+        <div class="w-[44px] h-[24px] rounded-full bg-[#D5C3B0] peer-checked:bg-[#7C441E] p-[3px] flex items-center transition-colors shrink-0">
+          <div id="knob-noformula" class="size-[18px] rounded-full bg-white shadow transform translate-x-[20px] transition-transform"></div>
+        </div>
+      </label>
+
+      <!-- Archive Export Box -->
+      <div class="bg-[#FBF2E8] border border-[#E5C7A8] rounded-[12px] p-[14px] flex flex-col gap-[10px]">
+        <p class="text-[10px] font-bold tracking-[0.06em] text-[#7C441E] uppercase">PAKET EKSPOR ARSIP MUSYAWARAH</p>
+        <p class="text-[12px] leading-[17px] text-[#5E4D40]">
+          Unduh salinan lengkap dalam format Excel (.xlsx) untuk dokumentasi Giat Ops maupun PDF Berita Acara bertanda tangan.
+        </p>
+        <div class="flex flex-wrap gap-[8px]">
+          <button type="button" onclick="showToast('Download .xlsx siap pada fase Backend OpenPyXL.')"
+                  class="bg-white hover:bg-[#FAF6F0] border border-[#D5C3B0] text-[#221811] rounded-[10px] px-[12px] py-[8px] text-[13px] font-medium flex items-center gap-[8px] cursor-pointer">
+            <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/1e446.svg') }}" />
+            <span>Download .xlsx</span>
+          </button>
+          <button type="button" onclick="window.print()"
+                  class="bg-[#7C441E] hover:bg-[#633516] text-white rounded-[10px] px-[12px] py-[8px] text-[13px] font-medium flex items-center gap-[8px] cursor-pointer">
+            <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/62895.svg') }}" />
+            <span>Ekspor PDF A4</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right Column: Formal A4 Preview -->
+    <section id="a4-preview-sheet" class="flex-1 w-full bg-white border border-[#D5C3B0] rounded-[12px] px-6 lg:px-[28px] py-[24px] drawer-elevated flex flex-col gap-[14px]">
+      <div class="bg-[#1F140E] rounded-[10px] px-[16px] py-[14px] flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p class="text-[10px] font-bold tracking-[0.06em] text-[#F59E0B] uppercase">RACANA PRAMUKA UPN 'VETERAN' JAWA TIMUR</p>
+          <h3 id="a4-doc-title" class="text-[14px] font-semibold text-[#FAF6F0]">BERITA ACARA HASIL SELEKSI SPK (ANONIM)</h3>
+        </div>
+        <span class="px-[10px] py-[4px] rounded-full bg-[#DCFCE7] text-[#166534] text-[12px]">SAH • CR {{ ahp.cr_pct }}</span>
+      </div>
+
+      <p id="a4-doc-intro" class="text-[12px] leading-[17px] text-[#5E4D40]">
+        Berdasarkan pembobotan metode AHP (CR = 0,0030) dan pemeringkatan SAW atas 106 kandidat aktif angkatan 2024–2025, berikut daftar rekomendasi unggulan dalam Mode Privasi Rapat Pleno:
+      </p>
+
+      <div class="overflow-x-auto border border-[#E8DDD0] rounded-[8px]">
+        <table class="w-full text-left border-collapse text-[12px]">
+          <thead>
+            <tr class="bg-[#F4EDE4] border-b border-[#E8DDD0] text-[10px] font-bold tracking-[0.06em] text-[#5E4D40] uppercase">
+              <th class="py-[9px] px-[14px]">RANK</th>
+              <th id="a4-col-ident" class="py-[9px] px-[12px]">KODE ANONIM</th>
+              <th class="py-[9px] px-[12px]">SATUAN</th>
+              <th class="py-[9px] px-[12px]">SKOR AKHIR</th>
+              <th class="py-[9px] px-[14px]">KEPUTUSAN PLENO</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#E8DDD0]">
+            {% for item in top5 %}
+            <tr class="{{ 'bg-[#FAF6F0]' if loop.index is even else 'bg-white' }}">
+              <td class="py-[10px] px-[14px] text-[#221811]">#{{ item.rank }}</td>
+              <td class="py-[10px] px-[12px] text-[#221811] a4-candidate-cell"
+                  data-anon="Kandidat {{ item.code }}"
+                  data-real="{{ item.code }} • {{ item.name }}">
+                Kandidat {{ item.code }}
+              </td>
+              <td class="py-[10px] px-[12px] text-[#221811]">{{ item.pangkalan }} ({{ 'Pa' if item.unit_key == 'putra' else 'Pi' }})</td>
+              <td class="py-[10px] px-[12px] font-medium text-[#7C441E]">
+                {{ item.score_100 }}
+                <span class="a4-vi-extra hidden text-[11px] text-[#8C7A6B]">(Vi={{ item.vi }})</span>
+              </td>
+              <td class="py-[10px] px-[14px]">
+                <span class="px-[10px] py-[3px] rounded-full bg-[#FEF3C7] text-[#9A3412] text-[12px]">
+                  Lolos 4 Besar {{ 'Pa' if item.unit_key == 'putra' else 'Pi' }}
+                </span>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Signatures -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-[14px] pt-[10px]">
+        <div class="bg-[#FAF6F0] border border-[#E8DDD0] rounded-[8px] py-[10px] px-3 flex flex-col items-center gap-[28px] text-[12px]">
+          <span class="text-[#5E4D40]">Ketua Tim Formatur</span>
+          <span class="text-[#8C7A6B]">( .............................. )</span>
+        </div>
+        <div class="bg-[#FAF6F0] border border-[#E8DDD0] rounded-[8px] py-[10px] px-3 flex flex-col items-center gap-[28px] text-[12px]">
+          <span class="text-[#5E4D40]">Koord. Bidang Giat Ops</span>
+          <span class="text-[#8C7A6B]">( .............................. )</span>
+        </div>
+        <div class="bg-[#FAF6F0] border border-[#E8DDD0] rounded-[8px] py-[10px] px-3 flex flex-col items-center gap-[28px] text-[12px]">
+          <span class="text-[#5E4D40]">Perwakilan Tekpram</span>
+          <span class="text-[#8C7A6B]">( .............................. )</span>
+        </div>
+      </div>
+    </section>
+  </div>
+{% endblock %}

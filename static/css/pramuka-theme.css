@@ -1,0 +1,137 @@
+:root {
+  /* Warm Sand & Ivory Canvas */
+  --bg-canvas: #FAF6F0;
+  --bg-surface: #FFFFFF;
+  --bg-surface-subtle: #F4EDE4;
+  --bg-surface-hover: #EDE2D5;
+
+  /* Dark Espresso Bark Sidebar & Hero */
+  --bg-espresso-dark: #1F140E;
+  --bg-espresso-elevated: #2E1F16;
+  --bg-espresso-active: #422E21;
+
+  /* Coklat Pramuka & Scout Gold Accents */
+  --brand-primary: #7C441E;
+  --brand-primary-hover: #633516;
+  --brand-primary-soft: #FBF2E8;
+  --brand-primary-border: #E5C7A8;
+  --brand-gold: #D97706;
+  --brand-gold-bright: #F59E0B;
+  --brand-gold-soft: #FEF3C7;
+
+  /* Warm Ink Typography */
+  --text-primary: #221811;
+  --text-secondary: #5E4D40;
+  --text-muted: #8C7A6B;
+  --text-on-dark: #FAF6F0;
+  --text-on-dark-muted: #C8B6A6;
+
+  /* Borders & Elevations */
+  --border-subtle: #E8DDD0;
+  --border-strong: #D5C3B0;
+  --shadow-warm-card: 0 4px 14px 0 rgba(34, 24, 17, 0.06);
+  --shadow-elevated-drawer: -4px 12px 32px 0 rgba(31, 20, 14, 0.16);
+}
+
+html, body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+.warm-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  box-shadow: var(--shadow-warm-card);
+}
+
+.drawer-elevated {
+  box-shadow: var(--shadow-elevated-drawer);
+}
+
+/* Custom Scout Brown Range Slider (Screen 04 AHP User-Friendly Mode) */
+.pramuka-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    #7C441E 0%,
+    #7C441E var(--fill-pct, 30%),
+    #E8DDD0 var(--fill-pct, 30%),
+    #E8DDD0 100%
+  );
+  outline: none;
+  cursor: pointer;
+}
+
+.pramuka-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  border: 4px solid #7C441E;
+  box-shadow: 0 2px 6px rgba(34, 24, 17, 0.22);
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.pramuka-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.1);
+}
+
+.pramuka-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  border: 4px solid #7C441E;
+  box-shadow: 0 2px 6px rgba(34, 24, 17, 0.22);
+  cursor: pointer;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: #FAF6F0;
+}
+::-webkit-scrollbar-thumb {
+  background: #D5C3B0;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #8C7A6B;
+}
+
+/* Print Layout for Berita Acara A4 (Screen 09) */
+@media print {
+  body {
+    background: #FFFFFF !important;
+  }
+  aside.no-print,
+  header.no-print,
+  .no-print {
+    display: none !important;
+  }
+  main {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+  }
+  #a4-preview-sheet {
+    box-shadow: none !important;
+    border: 1px solid #D5C3B0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+  }
+}

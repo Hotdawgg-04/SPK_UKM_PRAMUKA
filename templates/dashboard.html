@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}Dashboard Ringkasan — SPK UKM Pramuka{% endblock %}
+{% block page_title %}Dashboard Ringkasan Seleksi Ketua UKM{% endblock %}
+{% block page_subtitle %}Gambaran menyeluruh kesiapan data, bobot prioritas, dan pimpinan klasemen sementara Putra &amp; Putri.{% endblock %}
+
+{% block header_actions %}
+  <a href="{{ url_for('audit_formula') }}"
+     class="bg-white hover:bg-[#FAF6F0] border border-[#D5C3B0] text-[#221811] rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px]">
+    <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/8de4f.svg') }}" />
+    <span>Audit Rumus AHP–SAW</span>
+  </a>
+  <a href="{{ url_for('saw_ranking') }}"
+     class="bg-[#7C441E] hover:bg-[#633516] text-white rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px]">
+    <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/506f5.svg') }}" />
+    <span>Lihat Semua Peringkat</span>
+  </a>
+{% endblock %}
+
+{% block content %}
+  <!-- 4 KPI Cards -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-[14px]">
+    <div class="warm-card px-[18px] py-[16px] flex flex-col gap-[8px]">
+      <div class="flex items-center justify-between">
+        <span class="text-[12px] text-[#5E4D40]">Kandidat Dinilai</span>
+        <div class="size-[30px] rounded-[8px] bg-[#FBF2E8] flex items-center justify-center">
+          <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/8d8a9.svg') }}" />
+        </div>
+      </div>
+      <p class="text-[26px] font-bold leading-[32px] tracking-[-0.02em] text-[#221811]">{{ meta.total_candidates }}</p>
+      <p class="text-[12px] text-[#7C441E]">29 Putra • 77 Putri (2024–2025)</p>
+    </div>
+
+    <div class="warm-card px-[18px] py-[16px] flex flex-col gap-[8px]">
+      <div class="flex items-center justify-between">
+        <span class="text-[12px] text-[#5E4D40]">Validitas Prioritas AHP</span>
+        <div class="size-[30px] rounded-[8px] bg-[#DCFCE7] flex items-center justify-center">
+          <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/30efc.svg') }}" />
+        </div>
+      </div>
+      <p class="text-[26px] font-bold leading-[32px] tracking-[-0.02em] text-[#221811]">SAH</p>
+      <p class="text-[12px] text-[#166534]">Konsistensi 99,7% (CR {{ ahp.cr_pct }})</p>
+    </div>
+
+    <div class="warm-card px-[18px] py-[16px] flex flex-col gap-[8px]">
+      <div class="flex items-center justify-between">
+        <span class="text-[12px] text-[#5E4D40]">Unggulan #1 Putra (Pa)</span>
+        <div class="size-[30px] rounded-[8px] bg-[#E0F2FE] flex items-center justify-center">
+          <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/9e652.svg') }}" />
+        </div>
+      </div>
+      <p class="text-[26px] font-bold leading-[32px] tracking-[-0.02em] text-[#221811]">{{ top_putra[0].score_100 }}</p>
+      <p class="text-[12px] text-[#075985]">{{ top_putra[0].code }} {{ top_putra[0].name }}</p>
+    </div>
+
+    <div class="warm-card px-[18px] py-[16px] flex flex-col gap-[8px]">
+      <div class="flex items-center justify-between">
+        <span class="text-[12px] text-[#5E4D40]">Unggulan #1 Putri (Pi)</span>
+        <div class="size-[30px] rounded-[8px] bg-[#FAE8FF] flex items-center justify-center">
+          <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/7ba99.svg') }}" />
+        </div>
+      </div>
+      <p class="text-[26px] font-bold leading-[32px] tracking-[-0.02em] text-[#221811]">{{ top_putri[0].score_100 }}</p>
+      <p class="text-[12px] text-[#86198F]">{{ top_putri[0].code }} {{ top_putri[0].name }}</p>
+    </div>
+  </div>
+
+  <!-- 2-Column Middle Section -->
+  <div class="grid grid-cols-1 xl:grid-cols-2 gap-[16px]">
+    <!-- Left Card: Simple Weight Summary -->
+    <section class="warm-card p-[20px] flex flex-col gap-[14px]">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-[16px] font-semibold tracking-[-0.005em] text-[#221811]">Prioritas Kriteria Aktif (Bahasa Mudah)</h2>
+        <span class="px-[10px] py-[4px] rounded-full bg-[#DCFCE7] text-[#166534] text-[12px]">Konsisten • CR {{ ahp.cr_pct }}</span>
+      </div>
+      <p class="text-[12px] leading-[17px] text-[#5E4D40]">
+        Kehadiran latihan rutin menjadi faktor paling menentukan, disusul keaktifan proker dan pemenuhan SKU Pandega.
+      </p>
+
+      <div class="flex flex-col gap-[12px]">
+        {% for w in ahp.weights %}
+        <div class="flex flex-col gap-[5px]">
+          <div class="flex items-center justify-between text-[12px]">
+            <span class="text-[#221811]">{{ w.code }} • {{ w.name }} ({{ w.scale_short }})</span>
+            <span class="font-medium text-[#7C441E]">{{ w.pct_short }}</span>
+          </div>
+          <div class="w-full h-[10px] rounded-full bg-[#F4EDE4] overflow-hidden">
+            <div class="h-full rounded-full" style="width: {{ w.bar_pct }}%; background-color: {{ w.bar_color }};"></div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="pt-2 flex flex-wrap items-center gap-[10px]">
+        <a href="{{ url_for('ahp_priority') }}"
+           class="bg-white hover:bg-[#FAF6F0] border border-[#D5C3B0] text-[#221811] rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px]">
+          <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/83fe0.svg') }}" />
+          <span>Ubah Prioritas Kriteria</span>
+        </a>
+        <a href="{{ url_for('audit_formula') }}"
+           class="bg-[#FEF3C7] hover:bg-[#FDE68A]/70 border border-[#F59E0B] text-[#7C441E] rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px]">
+          <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/ef0ea.svg') }}" />
+          <span>Menu Audit Rumus -&gt;</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- Right Card: Top 3 Putra & Putri Podium -->
+    <section class="warm-card p-[20px] flex flex-col gap-[14px]">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-[16px] font-semibold tracking-[-0.005em] text-[#221811]">Kandidat Puncak Sementara (Top 3 Pa &amp; Pi)</h2>
+        <span class="px-[10px] py-[4px] rounded-full bg-[#FBF2E8] text-[#7C441E] text-[12px]">Skala 0 – 100</span>
+      </div>
+
+      <!-- Putra Section -->
+      <div class="bg-[#FAF6F0] border border-[#E8DDD0] rounded-[12px] px-[12px] py-[10px] flex flex-col gap-[8px]">
+        <p class="text-[10px] font-bold tracking-[0.06em] text-[#075985] uppercase">SATUAN PUTRA — PANGLIMA SUDIRMAN</p>
+        {% for c in top_putra %}
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-[8px] min-w-0">
+            <span class="px-[9px] py-[3px] rounded-full text-[12px] shrink-0 {{ 'bg-[#FEF3C7] border border-[#F59E0B] text-[#9A3412]' if loop.index == 1 else 'bg-white border border-[#D5C3B0] text-[#5E4D40]' }}">
+              #{{ loop.index }}
+            </span>
+            <span class="text-[13px] font-medium text-[#221811] truncate">{{ c.code }} {{ c.name }}</span>
+          </div>
+          <div class="flex items-center gap-[8px] shrink-0">
+            <span class="text-[14px] font-semibold text-[#7C441E]">{{ c.score_100 }}</span>
+            <a href="{{ url_for('saw_ranking', breakdown=c.code) }}"
+               class="px-[10px] py-[3px] rounded-full bg-white hover:bg-[#FEF3C7] border border-[#E5C7A8] text-[12px] text-[#7C441E]">
+              Breakdown
+            </a>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <!-- Putri Section -->
+      <div class="bg-[#FAF6F0] border border-[#E8DDD0] rounded-[12px] px-[12px] py-[10px] flex flex-col gap-[8px]">
+        <p class="text-[10px] font-bold tracking-[0.06em] text-[#86198F] uppercase">SATUAN PUTRI — RA KARTINI</p>
+        {% for c in top_putri %}
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-[8px] min-w-0">
+            <span class="px-[9px] py-[3px] rounded-full text-[12px] shrink-0 {{ 'bg-[#FEF3C7] border border-[#F59E0B] text-[#9A3412]' if loop.index == 1 else 'bg-white border border-[#D5C3B0] text-[#5E4D40]' }}">
+              #{{ loop.index }}
+            </span>
+            <span class="text-[13px] font-medium text-[#221811] truncate">{{ c.code }} {{ c.name }}</span>
+          </div>
+          <div class="flex items-center gap-[8px] shrink-0">
+            <span class="text-[14px] font-semibold text-[#7C441E]">{{ c.score_100 }}</span>
+            <a href="{{ url_for('saw_ranking', breakdown=c.code) }}"
+               class="px-[10px] py-[3px] rounded-full bg-white hover:bg-[#FEF3C7] border border-[#E5C7A8] text-[12px] text-[#7C441E]">
+              Breakdown
+            </a>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+{% endblock %}
