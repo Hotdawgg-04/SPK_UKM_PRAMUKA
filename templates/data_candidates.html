@@ -76,7 +76,11 @@
     <div class="flex items-start md:items-center gap-[10px]">
       <img alt="" class="size-[18px] shrink-0 mt-0.5 md:mt-0" src="{{ url_for('static', filename='icons/4d1c7.svg') }}" />
       <p id="validation-banner-text" class="text-[12px] leading-[17px] text-[#991B1B]">
-        Verifikasi Diperlukan: NPM 24042010098 tercatat ganda pada A029 (Imaniar Shafitri) dan A031 (Jelita Mifti Sholikhah) serta A052 Angkatan 2023.
+        {% if privacy_anon %}
+          Verifikasi Diperlukan: Terdeteksi NPM ganda pada kode A029 dan A031 serta kandidat A052 Angkatan 2023.
+        {% else %}
+          Verifikasi Diperlukan: NPM 24042010098 tercatat ganda pada A029 (Imaniar Shafitri) dan A031 (Jelita Mifti Sholikhah) serta A052 Angkatan 2023.
+        {% endif %}
       </p>
     </div>
     <button type="button" onclick="markDataVerified()"
@@ -121,12 +125,14 @@
         </thead>
         <tbody id="data-table-body" class="divide-y divide-[#E8DDD0] text-[12px]">
           {% for c in candidates %}
-          <tr data-search="{{ (c.code + ' ' + c.name + ' ' + c.npm + ' ' + c.unit)|lower }}"
+          <tr data-search="{{ ((c.code + ' kandidat ' + c.code + ' ' + c.unit) if privacy_anon else (c.code + ' ' + c.name + ' ' + c.npm + ' ' + c.unit))|lower }}"
               class="{{ 'bg-[#FAF6F0]' if loop.index is even else 'bg-white' }} hover:bg-[#FBF2E8]/60 transition-colors">
             <td class="py-[11px] px-[16px] font-medium text-[#221811] whitespace-nowrap">{{ c.code }}</td>
             <td class="py-[11px] px-[10px] text-[#221811] whitespace-nowrap">
-              {{ c.name }} • {{ c.angkatan }}
-              <span class="block text-[11px] text-[#8C7A6B]">NPM {{ c.npm }}</span>
+              {{ ('Kandidat ' + c.code) if privacy_anon else c.name }} • {{ c.angkatan }}
+              <span class="block text-[11px] text-[#8C7A6B]">
+                {{ 'NPM Tersembunyi' if privacy_hide_npm else ('NPM ' + c.npm) }}
+              </span>
             </td>
             <td class="py-[11px] px-[10px] whitespace-nowrap">
               {% if c.unit == 'Putra' %}
@@ -183,9 +189,9 @@
           <span class="text-[10px] font-bold tracking-[0.06em] text-[#F59E0B] uppercase">MANAJEMEN DATA KANDIDAT (CRUD)</span>
           <h3 id="crud-modal-title" class="text-[16px] font-semibold mt-0.5">Tambah Kandidat Baru</h3>
         </div>
-        <button type="button" onclick="closeCandidateCrudModal()"
-                class="px-3 py-1.5 rounded-[8px] bg-[#2E1F16] border border-[#5E4D40] text-[12px] text-[#FDE68A] cursor-pointer">
-          Batal
+        <button type="button" onclick="closeCandidateCrudModal()" aria-label="Tutup popup"
+                class="size-[32px] rounded-[8px] bg-[#2E1F16] hover:bg-[#422E21] border border-[#5E4D40] flex items-center justify-center cursor-pointer transition-colors">
+          <img alt="Tutup" class="size-[16px]" src="{{ url_for('static', filename='icons/close-x.svg') }}" />
         </button>
       </div>
 
@@ -290,14 +296,20 @@
   <div id="candidate-delete-modal" class="hidden fixed inset-0 z-50 bg-[#1F140E]/60 backdrop-blur-[2px] flex items-center justify-center p-4">
     <form id="candidate-delete-form" method="POST" action=""
           class="warm-card w-full max-w-[420px] p-6 bg-white flex flex-col gap-4 drawer-elevated">
-      <div class="flex items-center gap-3">
-        <div class="size-[38px] rounded-[10px] bg-[#FEE2E2] flex items-center justify-center shrink-0">
-          <img alt="" class="size-[18px]" src="{{ url_for('static', filename='icons/4d1c7.svg') }}" />
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="size-[38px] rounded-[10px] bg-[#FEE2E2] flex items-center justify-center shrink-0">
+            <img alt="" class="size-[18px]" src="{{ url_for('static', filename='icons/4d1c7.svg') }}" />
+          </div>
+          <div>
+            <h3 class="text-[16px] font-semibold text-[#221811]">Hapus Kandidat?</h3>
+            <p id="delete-modal-desc" class="text-[12px] text-[#5E4D40] mt-0.5">Kandidat akan dihapus dari daftar aktif.</p>
+          </div>
         </div>
-        <div>
-          <h3 class="text-[16px] font-semibold text-[#221811]">Hapus Kandidat?</h3>
-          <p id="delete-modal-desc" class="text-[12px] text-[#5E4D40] mt-0.5">Kandidat akan dihapus dari daftar aktif.</p>
-        </div>
+        <button type="button" onclick="closeCandidateDeleteModal()" aria-label="Tutup popup"
+                class="size-[30px] rounded-[8px] bg-[#F4EDE4] hover:bg-[#EDE2D5] flex items-center justify-center shrink-0 cursor-pointer transition-colors">
+          <img alt="Tutup" class="size-[14px]" src="{{ url_for('static', filename='icons/close-x-dark.svg') }}" />
+        </button>
       </div>
       <div class="flex items-center justify-end gap-2.5">
         <button type="button" onclick="closeCandidateDeleteModal()"

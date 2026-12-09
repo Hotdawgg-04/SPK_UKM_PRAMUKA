@@ -403,38 +403,24 @@ function lockPlottingShortlist() {
 }
 
 // =====================================================================
-// SCREEN 09: MODE PRIVASI LIVE PREVIEW
+// SCREEN PANDUAN ROLE SWITCHER
 // =====================================================================
-function updatePrivacyPreview() {
-  const anon = document.getElementById('toggle-anon')?.checked;
-  const npmHidden = document.getElementById('toggle-npm')?.checked;
-  const noFormula = document.getElementById('toggle-noformula')?.checked;
+function switchGuideRole(roleKey) {
+  const t1 = document.getElementById('guide-tab-role1');
+  const t2 = document.getElementById('guide-tab-role2');
+  const p1 = document.getElementById('guide-panel-role1');
+  const p2 = document.getElementById('guide-panel-role2');
+  if (!t1 || !t2 || !p1 || !p2) return;
 
-  const setKnob = (id, state) => {
-    const k = document.getElementById(id);
-    if (k) k.style.transform = state ? 'translateX(20px)' : 'translateX(0px)';
-  };
-  setKnob('knob-anon', anon);
-  setKnob('knob-npm', npmHidden);
-  setKnob('knob-noformula', noFormula);
-
-  const badgeTxt = document.getElementById('privacy-master-text');
-  const docTitle = document.getElementById('a4-doc-title');
-  const colIdent = document.getElementById('a4-col-ident');
-  if (badgeTxt) badgeTxt.textContent = anon ? 'AKTIF' : 'TERBUKA';
-  if (docTitle) {
-    docTitle.textContent = anon
-      ? 'BERITA ACARA HASIL SELEKSI SPK (ANONIM)'
-      : 'BERITA ACARA HASIL SELEKSI SPK (IDENTITAS RESMI)';
+  if (roleKey === 'operator_data') {
+    t1.className = 'px-[14px] py-[8px] rounded-[10px] text-[13px] font-medium cursor-pointer transition-colors bg-[#7C441E] text-white';
+    t2.className = 'px-[14px] py-[8px] rounded-[10px] text-[13px] font-medium cursor-pointer transition-colors bg-[#F4EDE4] text-[#5E4D40] hover:bg-[#EDE2D5]';
+    p1.classList.remove('hidden');
+    p2.classList.add('hidden');
+  } else {
+    t2.className = 'px-[14px] py-[8px] rounded-[10px] text-[13px] font-medium cursor-pointer transition-colors bg-[#7C441E] text-white';
+    t1.className = 'px-[14px] py-[8px] rounded-[10px] text-[13px] font-medium cursor-pointer transition-colors bg-[#F4EDE4] text-[#5E4D40] hover:bg-[#EDE2D5]';
+    p2.classList.remove('hidden');
+    p1.classList.add('hidden');
   }
-  if (colIdent) colIdent.textContent = anon ? 'KODE ANONIM' : 'KODE & NAMA LENGKAP';
-
-  document.querySelectorAll('.a4-candidate-cell').forEach((td) => {
-    td.textContent = anon ? td.getAttribute('data-anon') : td.getAttribute('data-real');
-  });
-
-  document.querySelectorAll('.a4-vi-extra').forEach((el) => {
-    if (noFormula) el.classList.add('hidden');
-    else el.classList.remove('hidden');
-  });
 }

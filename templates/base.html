@@ -46,8 +46,8 @@
     </div>
 
     <!-- Left Espresso Bark Sidebar (248px matching Figma buildShell) -->
-    <aside id="app-sidebar" class="no-print hidden lg:flex lg:w-[248px] lg:min-h-screen lg:sticky lg:top-0 lg:h-screen bg-[#1F140E] flex-col justify-between pt-[22px] pb-[20px] px-[14px] shrink-0 z-30">
-      <div class="flex flex-col gap-[18px]">
+    <aside id="app-sidebar" class="no-print hidden lg:flex lg:w-[248px] lg:min-h-screen lg:sticky lg:top-0 lg:h-screen bg-[#1F140E] flex-col justify-between pt-[18px] pb-[16px] px-[14px] shrink-0 z-30">
+      <div class="flex flex-col gap-[14px]">
         <!-- Brand Crest -->
         <a href="{{ url_for('dashboard') }}" class="flex items-center gap-[10px] pl-[6px] group">
           <div class="size-[36px] rounded-[10px] bg-[#7C441E] border border-[#F59E0B] flex items-center justify-center shrink-0">
@@ -71,6 +71,11 @@
              class="flex items-center gap-[10px] px-[10px] py-[9px] rounded-[10px] text-[13px] font-medium transition-colors {{ 'bg-[#422E21] border border-[#F59E0B] text-white' if active_nav == 'data' else 'text-[#C8B6A6] hover:bg-[#2E1F16] hover:text-[#FAF6F0]' }}">
             <img alt="" class="size-[17px] shrink-0" src="{{ url_for('static', filename='icons/' + ('5026c.svg' if active_nav == 'data' else 'a6fff.svg')) }}" />
             <span>Data &amp; Validasi Excel</span>
+          </a>
+          <a href="{{ url_for('guide') }}"
+             class="flex items-center gap-[10px] px-[10px] py-[9px] rounded-[10px] text-[13px] font-medium transition-colors {{ 'bg-[#422E21] border border-[#F59E0B] text-white' if active_nav == 'guide' else 'text-[#C8B6A6] hover:bg-[#2E1F16] hover:text-[#FAF6F0]' }}">
+            <img alt="" class="size-[17px] shrink-0" src="{{ url_for('static', filename='icons/' + ('book-open-active.svg' if active_nav == 'guide' else 'book-open.svg')) }}" />
+            <span>Panduan Alur Sistem</span>
           </a>
         </div>
 
@@ -112,13 +117,13 @@
           <a href="{{ url_for('privacy_export') }}"
              class="flex items-center gap-[10px] px-[10px] py-[9px] rounded-[10px] text-[13px] font-medium transition-colors {{ 'bg-[#422E21] border border-[#F59E0B] text-white' if active_nav == 'privacy' else 'text-[#C8B6A6] hover:bg-[#2E1F16] hover:text-[#FAF6F0]' }}">
             <img alt="" class="size-[17px] shrink-0" src="{{ url_for('static', filename='icons/' + ('05875.svg' if active_nav == 'privacy' else 'fed58.svg')) }}" />
-            <span>Privasi &amp; Berita Acara</span>
+            <span>Mode Privasi Global</span>
           </a>
         </div>
       </div>
 
       <!-- Bottom Active Role Card + Quick RBAC Switcher + Proper Logout Button -->
-      <div class="bg-[#2E1F16] border border-[#422E21] rounded-[12px] p-[12px] flex flex-col gap-[6px] mt-6">
+      <div class="bg-[#2E1F16] border border-[#422E21] rounded-[12px] p-[11px] flex flex-col gap-[5px] mt-3">
         <span class="text-[10px] font-bold tracking-[0.06em] text-[#F59E0B] uppercase">SESI AKTIF</span>
         <p class="text-[13px] font-medium text-[#FAF6F0] leading-[19px]">{{ role_info.title }}</p>
         <p class="text-[12px] text-[#C8B6A6] leading-[17px]">Periode Musyawarah 2026</p>
@@ -148,6 +153,13 @@
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-[10px] shrink-0">
+          {% if privacy_anon and active_nav != 'privacy' %}
+          <a href="{{ url_for('privacy_export') }}"
+             class="inline-flex items-center gap-[6px] px-[10px] py-[6px] rounded-full bg-[#7C441E] text-white text-[12px] hover:bg-[#633516] transition-colors">
+            <img alt="" class="size-[13px]" src="{{ url_for('static', filename='icons/b4efe.svg') }}" />
+            <span>Mode Anonim Aktif</span>
+          </a>
+          {% endif %}
           {% block header_actions %}{% endblock %}
         </div>
       </header>

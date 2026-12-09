@@ -134,8 +134,9 @@
           <span class="text-[10px] font-bold tracking-[0.06em] text-[#F59E0B] uppercase">BREAKDOWN MATRIKS &amp; EIGENVEKTOR AHP</span>
           <h3 class="text-[16px] font-semibold mt-0.5">Pembuktian Matematis Pembobotan Kriteria (5×5)</h3>
         </div>
-        <button type="button" onclick="closeAhpBreakdownModal()" class="px-3 py-1.5 rounded-[8px] bg-[#2E1F16] border border-[#5E4D40] text-[12px] text-[#FDE68A] cursor-pointer">
-          Tutup
+        <button type="button" onclick="closeAhpBreakdownModal()" aria-label="Tutup popup"
+                class="size-[32px] rounded-[8px] bg-[#2E1F16] hover:bg-[#422E21] border border-[#5E4D40] flex items-center justify-center cursor-pointer transition-colors">
+          <img alt="Tutup" class="size-[16px]" src="{{ url_for('static', filename='icons/close-x.svg') }}" />
         </button>
       </div>
       <div class="p-6 flex flex-col gap-4 bg-white">

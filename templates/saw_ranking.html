@@ -60,11 +60,11 @@
           <table class="w-full text-left border-collapse">
             <thead>
               <tr class="bg-[#F4EDE4] border-b border-[#E8DDD0] text-[10px] font-bold tracking-[0.06em] text-[#5E4D40] uppercase">
-                <th class="py-[10px] px-[14px]">RANK</th>
-                <th class="py-[10px] px-[12px]">KANDIDAT &amp; SATUAN</th>
-                <th class="py-[10px] px-[12px]">KEUNGGULAN UTAMA</th>
-                <th class="py-[10px] px-[12px]">SKOR (/100)</th>
-                <th class="py-[10px] px-[14px]">RINCIAN SKOR</th>
+                <th class="py-[10px] px-[10px]">RANK</th>
+                <th class="py-[10px] px-[10px]">KANDIDAT &amp; SATUAN</th>
+                <th class="py-[10px] px-[10px]">KEUNGGULAN UTAMA</th>
+                <th class="py-[10px] px-[10px]">SKOR</th>
+                <th class="py-[10px] px-[10px]">RINCIAN</th>
               </tr>
             </thead>
             <tbody id="saw-table-body" class="divide-y divide-[#E8DDD0]">
@@ -72,12 +72,12 @@
               {% set is_selected = (c.code == selected.code) %}
               <tr data-unit="{{ c.unit_key }}" data-cohort="{{ c.angkatan }}" data-search="{{ (c.code + ' ' + c.name)|lower }}" data-code="{{ c.code }}"
                   class="saw-row {{ 'bg-[#FBF2E8]' if is_selected else ('bg-[#FAF6F0]' if loop.index is even else 'bg-white') }} transition-colors">
-                <td class="py-[11px] px-[14px] whitespace-nowrap">
-                  <span class="inline-block px-[10px] py-[3px] rounded-full text-[12px] {{ 'bg-[#FEF3C7] border border-[#F59E0B] text-[#9A3412]' if c.rank == 1 else 'bg-[#F4EDE4] text-[#5E4D40]' }}">
+                <td class="py-[11px] px-[10px] whitespace-nowrap">
+                  <span class="inline-block px-[9px] py-[3px] rounded-full text-[12px] {{ 'bg-[#FEF3C7] border border-[#F59E0B] text-[#9A3412]' if c.rank == 1 else 'bg-[#F4EDE4] text-[#5E4D40]' }}">
                     #{{ c.rank }}
                   </span>
                 </td>
-                <td class="py-[11px] px-[12px]">
+                <td class="py-[11px] px-[10px]">
                   <p class="text-[13px] font-medium text-[#221811] whitespace-nowrap">{{ c.code }} • {{ c.name }}</p>
                   <div class="flex items-center gap-[6px] mt-1">
                     {% if c.unit_key == 'putra' %}
@@ -88,13 +88,13 @@
                     <span class="text-[11px] text-[#8C7A6B]">Angk. {{ c.angkatan }}</span>
                   </div>
                 </td>
-                <td class="py-[11px] px-[12px] text-[12px] text-[#221811] whitespace-nowrap">{{ c.highlight }}</td>
-                <td class="py-[11px] px-[12px] text-[16px] font-semibold {{ 'text-[#7C441E]' if is_selected else 'text-[#221811]' }} whitespace-nowrap">{{ c.score_100 }}</td>
-                <td class="py-[11px] px-[14px] whitespace-nowrap">
+                <td class="py-[11px] px-[10px] text-[12px] text-[#221811]">{{ c.highlight }}</td>
+                <td class="py-[11px] px-[10px] text-[15px] font-semibold {{ 'text-[#7C441E]' if is_selected else 'text-[#221811]' }} whitespace-nowrap">{{ c.score_100 }}</td>
+                <td class="py-[11px] px-[10px] whitespace-nowrap">
                   <button type="button" onclick="selectBreakdownCandidate('{{ c.code }}')"
                           data-btn-code="{{ c.code }}"
-                          class="breakdown-trigger inline-flex items-center gap-[6px] px-[10px] py-[6px] rounded-[8px] text-[12px] border cursor-pointer {{ 'bg-[#7C441E] border-[#7C441E] text-white' if is_selected else 'bg-[#FEF3C7] border-[#F59E0B] text-[#7C441E] hover:bg-[#FDE68A]' }}">
-                    <img alt="" class="size-[14px]" src="{{ url_for('static', filename='icons/' + ('6353f.svg' if is_selected else 'ef0ea.svg')) }}" />
+                          class="breakdown-trigger inline-flex items-center gap-[5px] px-[9px] py-[5px] rounded-[8px] text-[12px] border cursor-pointer {{ 'bg-[#7C441E] border-[#7C441E] text-white' if is_selected else 'bg-[#FEF3C7] border-[#F59E0B] text-[#7C441E] hover:bg-[#FDE68A]' }}">
+                    <img alt="" class="size-[13px]" src="{{ url_for('static', filename='icons/' + ('6353f.svg' if is_selected else 'ef0ea.svg')) }}" />
                     <span>{{ 'Sedang Dibuka' if is_selected else 'Breakdown' }}</span>
                   </button>
                 </td>
@@ -108,7 +108,7 @@
       <!-- Footer Info -->
       <div class="bg-[#F4EDE4] border border-[#D5C3B0] rounded-[12px] px-[14px] py-[10px] flex flex-wrap items-center justify-between gap-2">
         <p class="text-[12px] text-[#5E4D40]">
-          Menampilkan Top 6 terkurasi dari {{ meta.total_candidates }} kandidat. Skor #106 terendah: {{ meta.lowest_candidate.code }} {{ meta.lowest_candidate.name }} (18,28).
+          Menampilkan Top 6 terkurasi dari {{ meta.total_candidates }} kandidat. Skor #106 terendah: {{ ('Kandidat ' + meta.lowest_candidate.code) if privacy_anon else (meta.lowest_candidate.code + ' ' + meta.lowest_candidate.name) }} (18,28).
         </p>
         <a href="{{ url_for('audit_formula') }}" class="px-[10px] py-[4px] rounded-full bg-white border border-[#D5C3B0] text-[12px] text-[#7C441E] hover:bg-[#FBF2E8]">
           Lihat Rincian Audit Formula
@@ -116,8 +116,8 @@
       </div>
     </div>
 
-    <!-- Right Slide-Over Breakdown Drawer (424px) -->
-    <aside id="saw-breakdown-drawer" class="w-full xl:w-[424px] shrink-0 bg-white border-[1.5px] border-[#7C441E] rounded-[16px] overflow-hidden drawer-elevated">
+    <!-- Right Slide-Over Breakdown Drawer (392px) -->
+    <aside id="saw-breakdown-drawer" class="w-full xl:w-[392px] shrink-0 bg-white border-[1.5px] border-[#7C441E] rounded-[16px] overflow-hidden drawer-elevated">
       <!-- Espresso Header -->
       <div class="bg-[#1F140E] px-[18px] py-[16px] flex flex-col gap-[8px]">
         <div class="flex items-center justify-between gap-2">

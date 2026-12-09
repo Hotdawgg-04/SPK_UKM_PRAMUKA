@@ -80,6 +80,8 @@ def inject_ui_context():
         "current_role": role_key,
         "role_info": ROLE_META[role_key],
         "meta": DATASET_META,
+        "privacy_anon": bool(session.get("privacy_anon", False)),
+        "privacy_hide_npm": bool(session.get("privacy_hide_npm", False)),
     }
 
 
@@ -120,6 +122,12 @@ def switch_role(role_key):
 def logout():
     session.clear()
     return redirect(url_for("login"))
+
+
+@app.route("/panduan")
+@login_required_preview
+def guide():
+    return render_template("guide.html", active_nav="guide")
 
 
 @app.route("/dashboard")
@@ -174,10 +182,18 @@ def parse_candidate_form(form, existing_code=None):
 @login_required_preview
 def data_candidates():
     issue_count = sum(1 for c in CANDIDATE_STORE if c["status_tone"] in ("danger", "warning"))
+    anon = bool(session.get("privacy_anon", False))
+    hide_npm = bool(session.get("privacy_hide_npm", False))
+    view_list = deepcopy(CANDIDATE_STORE)
+    for c in view_list:
+        if anon:
+            c["name"] = f"Kandidat {c['code']}"
+        if hide_npm:
+            c["npm"] = "Tersembunyi"
     return render_template(
         "data_candidates.html",
         active_nav="data",
-        candidates=CANDIDATE_STORE,
+        candidates=view_list,
         issue_count=issue_count,
     )
 
@@ -206,7 +222,14 @@ def data_edit(code):
         flash(f"Kandidat {code} tidak ditemukan.", "error")
         return redirect(url_for("data_candidates"))
 
-    rec, err = parse_candidate_form(request.form, existing_code=code)
+    # Jika Mode Privasi aktif saat edit, pertahankan nama/NPM asli agar tidak tertimpa mask "Kandidat Axxx"
+    form_data = request.form.to_dict()
+    if session.get("privacy_anon") and form_data.get("name", "").startswith("Kandidat "):
+        form_data["name"] = CANDIDATE_STORE[idx]["name"]
+    if session.get("privacy_hide_npm") and form_data.get("npm") == "Tersembunyi":
+        form_data["npm"] = CANDIDATE_STORE[idx]["npm"]
+
+    rec, err = parse_candidate_form(form_data, existing_code=code)
     if err:
         flash(err, "error")
         return redirect(url_for("data_candidates"))
@@ -246,14 +269,20 @@ def ahp_priority():
 @login_required_preview
 def saw_ranking():
     selected_code = request.args.get("breakdown", "A001")
+    anon = bool(session.get("privacy_anon", False))
+    view_candidates = deepcopy(SAW_RANKED_CANDIDATES)
+    if anon:
+        for c in view_candidates:
+            c["name"] = f"Kandidat {c['code']}"
+
     selected_candidate = next(
-        (c for c in SAW_RANKED_CANDIDATES if c["code"] == selected_code),
-        SAW_RANKED_CANDIDATES[0],
+        (c for c in view_candidates if c["code"] == selected_code),
+        view_candidates[0],
     )
     return render_template(
         "saw_ranking.html",
         active_nav="saw",
-        candidates=SAW_RANKED_CANDIDATES,
+        candidates=view_candidates,
         selected=selected_candidate,
     )
 
@@ -261,22 +290,36 @@ def saw_ranking():
 @app.route("/audit")
 @login_required_preview
 def audit_formula():
+    anon = bool(session.get("privacy_anon", False))
+    trace_rows = deepcopy(SAW_AUDIT_TRACE)
+    if anon:
+        for r in trace_rows:
+            code_only = r["code"].split("•")[0].strip()
+            r["code"] = f"{code_only} • Kandidat Anonim"
     return render_template(
         "audit_formula.html",
         active_nav="audit",
         ahp=AHP_BENCHMARK,
         matrix_rows=AHP_MATRIX_ROWS,
-        saw_rows=SAW_AUDIT_TRACE,
+        saw_rows=trace_rows,
     )
 
 
 @app.route("/sensitivity")
 @login_required_preview
 def sensitivity():
+    anon = bool(session.get("privacy_anon", False))
+    scen_list = deepcopy(SENSITIVITY_SCENARIOS)
+    if anon:
+        for sc in scen_list:
+            code_only = sc["rank1"].split()[0]
+            sc["rank1"] = f"{code_only} (Kandidat Anonim)"
+            for full_nm in ("Aditya Dwi Ferdianto", "Saskya Habibah", "Iman Lintang Waluyo", "Aditya"):
+                sc["alert"] = sc["alert"].replace(full_nm, "Kandidat Anonim")
     return render_template(
         "sensitivity.html",
         active_nav="sens",
-        scenarios=SENSITIVITY_SCENARIOS,
+        scenarios=scen_list,
     )
 
 
@@ -300,6 +343,18 @@ def privacy_export():
         ahp=AHP_BENCHMARK,
         top5=SAW_RANKED_CANDIDATES[:5],
     )
+
+
+@app.route("/privacy/toggle", methods=["POST"])
+@login_required_preview
+def privacy_toggle():
+    anon = request.form.get("privacy_anon") == "on"
+    hide_npm = request.form.get("privacy_hide_npm") == "on"
+    session["privacy_anon"] = anon
+    session["privacy_hide_npm"] = hide_npm
+    status_lbl = "AKTIF di semua halaman" if anon else "DINONAKTIFKAN (nama asli tampil)"
+    flash(f"Mode Privasi Global sekarang {status_lbl}.", "success")
+    return redirect(url_for("privacy_export"))
 
 
 if __name__ == "__main__":

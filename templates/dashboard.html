@@ -49,7 +49,7 @@
         </div>
       </div>
       <p class="text-[26px] font-bold leading-[32px] tracking-[-0.02em] text-[#221811]">{{ top_putra[0].score_100 }}</p>
-      <p class="text-[12px] text-[#075985]">{{ top_putra[0].code }} {{ top_putra[0].name }}</p>
+      <p class="text-[12px] text-[#075985]">{{ top_putra[0].code }} {{ 'Kandidat Anonim' if privacy_anon else top_putra[0].name }}</p>
     </div>
 
     <div class="warm-card px-[18px] py-[16px] flex flex-col gap-[8px]">
@@ -60,7 +60,7 @@
         </div>
       </div>
       <p class="text-[26px] font-bold leading-[32px] tracking-[-0.02em] text-[#221811]">{{ top_putri[0].score_100 }}</p>
-      <p class="text-[12px] text-[#86198F]">{{ top_putri[0].code }} {{ top_putri[0].name }}</p>
+      <p class="text-[12px] text-[#86198F]">{{ top_putri[0].code }} {{ 'Kandidat Anonim' if privacy_anon else top_putri[0].name }}</p>
     </div>
   </div>
 
@@ -120,7 +120,7 @@
             <span class="px-[9px] py-[3px] rounded-full text-[12px] shrink-0 {{ 'bg-[#FEF3C7] border border-[#F59E0B] text-[#9A3412]' if loop.index == 1 else 'bg-white border border-[#D5C3B0] text-[#5E4D40]' }}">
               #{{ loop.index }}
             </span>
-            <span class="text-[13px] font-medium text-[#221811] truncate">{{ c.code }} {{ c.name }}</span>
+            <span class="text-[13px] font-medium text-[#221811] truncate">{{ ('Kandidat ' + c.code) if privacy_anon else (c.code + ' ' + c.name) }}</span>
           </div>
           <div class="flex items-center gap-[8px] shrink-0">
             <span class="text-[14px] font-semibold text-[#7C441E]">{{ c.score_100 }}</span>
@@ -142,7 +142,7 @@
             <span class="px-[9px] py-[3px] rounded-full text-[12px] shrink-0 {{ 'bg-[#FEF3C7] border border-[#F59E0B] text-[#9A3412]' if loop.index == 1 else 'bg-white border border-[#D5C3B0] text-[#5E4D40]' }}">
               #{{ loop.index }}
             </span>
-            <span class="text-[13px] font-medium text-[#221811] truncate">{{ c.code }} {{ c.name }}</span>
+            <span class="text-[13px] font-medium text-[#221811] truncate">{{ ('Kandidat ' + c.code) if privacy_anon else (c.code + ' ' + c.name) }}</span>
           </div>
           <div class="flex items-center gap-[8px] shrink-0">
             <span class="text-[14px] font-semibold text-[#7C441E]">{{ c.score_100 }}</span>

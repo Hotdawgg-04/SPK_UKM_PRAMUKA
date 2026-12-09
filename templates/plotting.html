@@ -6,8 +6,8 @@
 {% block header_actions %}
   <a href="{{ url_for('privacy_export') }}"
      class="bg-white hover:bg-[#FAF6F0] border border-[#D5C3B0] text-[#221811] rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px]">
-    <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/1764b.svg') }}" />
-    <span>Buka Berita Acara PDF -&gt;</span>
+    <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/05a12.svg') }}" />
+    <span>Atur Mode Privasi</span>
   </a>
   <button type="button" onclick="lockPlottingShortlist()"
           class="bg-[#7C441E] hover:bg-[#633516] text-white rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px] cursor-pointer">
@@ -17,20 +17,6 @@
 {% endblock %}
 
 {% block content %}
-  <!-- Top Plotting Banner -->
-  <div class="warm-card p-[14px] flex flex-wrap items-center justify-between gap-2.5">
-    <div class="flex flex-wrap items-center gap-[10px]">
-      <span class="px-[10px] py-[4px] rounded-full bg-[#FBF2E8] border border-[#E5C7A8] text-[12px] text-[#7C441E]">
-        Tahap 5: 10 Putra + 10 Putri (Internal)
-      </span>
-      <span class="inline-flex items-center gap-[6px] px-[10px] py-[4px] rounded-full bg-[#FEF3C7] border border-[#F59E0B] text-[12px] text-[#9A3412]">
-        <img alt="" class="size-[13px]" src="{{ url_for('static', filename='icons/4984b.svg') }}" />
-        <span>Tahap 6: 4 Putra + 4 Putri (Diumumkan Pencoblosan)</span>
-      </span>
-    </div>
-    <p id="plotting-status-text" class="text-[13px] font-medium text-[#166534]">Status: Pleno Siap Ditetapkan</p>
-  </div>
-
   <!-- Dual Unit Columns -->
   <div class="grid grid-cols-1 xl:grid-cols-2 gap-[16px]">
     <!-- Satuan Putra -->
@@ -53,7 +39,7 @@
               {{ p.rank_unit }}
             </span>
             <div class="min-w-0">
-              <p class="text-[13px] font-medium text-[#221811] truncate">{{ p.code }} • {{ p.name }}</p>
+              <p class="text-[13px] font-medium text-[#221811] truncate">{{ ('Kandidat ' + p.code) if privacy_anon else (p.code + ' • ' + p.name) }}</p>
               <p class="text-[12px] text-[#8C7A6B]">{{ p.global_rank }}</p>
             </div>
           </div>
@@ -90,7 +76,7 @@
               {{ p.rank_unit }}
             </span>
             <div class="min-w-0">
-              <p class="text-[13px] font-medium text-[#221811] truncate">{{ p.code }} • {{ p.name }}</p>
+              <p class="text-[13px] font-medium text-[#221811] truncate">{{ ('Kandidat ' + p.code) if privacy_anon else (p.code + ' • ' + p.name) }}</p>
               <p class="text-[12px] text-[#8C7A6B]">{{ p.global_rank }}</p>
             </div>
           </div>
