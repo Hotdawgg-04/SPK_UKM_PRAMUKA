@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% block title %}Panduan Alur Sistem per Role — SPK UKM Pramuka{% endblock %}
+{% block title %}Panduan Alur Sistem — SPK UKM Pramuka{% endblock %}
 {% block page_title %}Panduan Alur Penggunaan Sistem (Role 1 &amp; Role 2){% endblock %}
 {% block page_subtitle %}Langkah operasional terurut sesuai alur proses UKM Pramuka agar Operator Data dan Tim Formatur tidak bingung selama seleksi.{% endblock %}
 
 {% block content %}
-  <!-- Role Guide Switcher -->
-  <div class="warm-card p-[12px] flex flex-wrap items-center justify-between gap-3">
-    <div class="flex flex-wrap items-center gap-2">
+  <!-- Role Tab Switcher Card -->
+  <div class="warm-card p-[14px] flex flex-wrap items-center justify-between gap-3">
+    <div class="flex flex-wrap items-center gap-[8px]">
       <button type="button" id="guide-tab-role1" onclick="switchGuideRole('operator_data')"
               class="px-[14px] py-[8px] rounded-[10px] text-[13px] font-medium cursor-pointer transition-colors {{ 'bg-[#7C441E] text-white' if current_role == 'operator_data' else 'bg-[#F4EDE4] text-[#5E4D40] hover:bg-[#EDE2D5]' }}">
         Alur Role 1: Operator Data (Giat Ops / Tekpram)
@@ -16,140 +16,149 @@
         Alur Role 2: Tim Formatur (BPH &amp; Ketua Bidang)
       </button>
     </div>
-    <span class="text-[12px] text-[#5E4D40]">Anda sedang login sebagai: <strong class="text-[#7C441E]">{{ role_info.short }}</strong></span>
+    <span class="text-[12px] text-[#5E4D40]">
+      Anda sedang login sebagai: <strong class="text-[#7C441E]">{{ role_info.title }}</strong>
+    </span>
   </div>
 
-  <!-- ROLE 1 GUIDE PANEL -->
-  <section id="guide-panel-role1" class="{{ '' if current_role == 'operator_data' else 'hidden' }} flex flex-col gap-[14px]">
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-[14px]">
-      <div class="warm-card p-[20px] flex flex-col justify-between gap-3">
-        <div class="flex flex-col gap-2">
-          <span class="w-fit px-[10px] py-[3px] rounded-full bg-[#FBF2E8] border border-[#E5C7A8] text-[11px] font-bold text-[#7C441E]">LANGKAH 1 • PERSIAPAN ARSIP</span>
-          <h2 class="text-[16px] font-semibold text-[#221811]">Kumpulkan Rekap 5 Kriteria Anggota Aktif</h2>
-          <p class="text-[13px] leading-[19px] text-[#5E4D40]">
-            Bidang Giat Ops &amp; Teknik Kepramukaan menyusun daftar anggota aktif ber-SKA (angkatan 2024–2025) beserta 16x kehadiran latihan (C1), 12 SK proker (C2), Surat Tugas delegasi (C3), piagam prestasi (C4), dan 24 poin SKU (C5).
-          </p>
-        </div>
+  <!-- PANDUAN ROLE 1: OPERATOR DATA -->
+  <div id="guide-panel-role1" class="{{ '' if current_role == 'operator_data' else 'hidden' }} grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-[14px]">
+    <div class="warm-card p-[18px] flex flex-col justify-between gap-3">
+      <div class="flex flex-col gap-2">
+        <span class="self-start px-2.5 py-0.5 rounded-full bg-[#FBF2E8] text-[#7C441E] text-[11px] font-bold">LANGKAH 1 • PERSIAPAN EXCEL RAW</span>
+        <h3 class="text-[15px] font-semibold text-[#221811]">Unduh Template Data Mentah (.xlsx)</h3>
+        <p class="text-[12px] leading-[18px] text-[#5E4D40]">
+          Bidang Tekpram &amp; Giat Ops mengunduh <strong>Template .xlsx (Raw)</strong> di halaman Data Mentah &amp; Kriteria untuk merekap kehadiran latihan, keikutsertaan proker, delegasi 5 tingkat, prestasi, serta poin SKU.
+        </p>
       </div>
+      <a href="{{ url_for('data_candidates') }}" class="self-start px-3 py-1.5 rounded-[8px] bg-[#FBF2E8] border border-[#E5C7A8] text-[#7C441E] text-[12px] font-medium">
+        Buka Data Mentah -&gt;
+      </a>
+    </div>
 
-      <div class="warm-card p-[20px] flex flex-col justify-between gap-3">
-        <div class="flex flex-col gap-2">
-          <span class="w-fit px-[10px] py-[3px] rounded-full bg-[#FBF2E8] border border-[#E5C7A8] text-[11px] font-bold text-[#7C441E]">LANGKAH 2 • INPUT DATA</span>
-          <h2 class="text-[16px] font-semibold text-[#221811]">Import Excel atau Input CRUD Langsung</h2>
-          <p class="text-[13px] leading-[19px] text-[#5E4D40]">
-            Buka menu <strong>Data &amp; Validasi Excel</strong>, lalu unggah file workbook <code>.xlsx</code> kelompok atau gunakan tombol <strong>Tambah Kandidat</strong> &amp; <strong>Edit</strong> untuk mengisi/memperbaiki data satuan secara langsung di sistem.
-          </p>
-        </div>
-        <a href="{{ url_for('data_candidates') }}" class="w-fit px-[12px] py-[7px] rounded-[9px] bg-[#7C441E] text-white text-[12px] font-medium">
-          Buka Data &amp; Validasi Excel -&gt;
+    <div class="warm-card p-[18px] flex flex-col justify-between gap-3">
+      <div class="flex flex-col gap-2">
+        <span class="self-start px-2.5 py-0.5 rounded-full bg-[#FBF2E8] text-[#7C441E] text-[11px] font-bold">LANGKAH 2 • INPUT / EDIT DATA MENTAH</span>
+        <h3 class="text-[15px] font-semibold text-[#221811]">Input Data Mentah &amp; Konversi Otomatis</h3>
+        <p class="text-[12px] leading-[18px] text-[#5E4D40]">
+          Saat menekan <strong>+ Tambah Kandidat (Mentah)</strong> atau <strong>Edit</strong>, masukkan angka mentah lapangan (bukan persentase jadi). Sistem otomatis mengonversi ke skala kriteria C1–C5 saat disimpan.
+        </p>
+      </div>
+      <a href="{{ url_for('data_candidates') }}" class="self-start px-3 py-1.5 rounded-[8px] bg-white border border-[#D5C3B0] text-[#221811] text-[12px] font-medium">
+        Uji Input Data Mentah -&gt;
+      </a>
+    </div>
+
+    <div class="warm-card p-[18px] flex flex-col justify-between gap-3">
+      <div class="flex flex-col gap-2">
+        <span class="self-start px-2.5 py-0.5 rounded-full bg-[#DCFCE7] text-[#166534] text-[11px] font-bold">LANGKAH 3 • VERIFIKASI DUA TABEL</span>
+        <h3 class="text-[15px] font-semibold text-[#221811]">Tinjau Tabel Mentah &amp; Hasil Kriteria</h3>
+        <p class="text-[12px] leading-[18px] text-[#5E4D40]">
+          Periksa kecocokan antara <strong>Tabel 1 (Data Mentah Lapangan)</strong> dan <strong>Tabel 2 (Hasil Nilai Kriteria C1–C5)</strong> serta pastikan tidak ada NPM ganda atau kekeliruan angkatan sebelum sidang Tim Formatur.
+        </p>
+      </div>
+      <span class="text-[11px] text-[#166534] font-medium">Aturan konversi otomatis C1–C5 sesuai Excel</span>
+    </div>
+
+    <div class="warm-card md:col-span-2 xl:col-span-3 p-[18px] bg-[#1F140E] border-[#422E21] text-[#FAF6F0] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="flex flex-col gap-1.5">
+        <span class="self-start px-2.5 py-0.5 rounded-full bg-[#2E1F16] border border-[#F59E0B] text-[#F59E0B] text-[11px] font-bold">BATASAN WEWENANG ROLE 1</span>
+        <h3 class="text-[15px] font-semibold text-white">Netralitas Penilaian: Tanpa Akses AHP, SAW, Audit &amp; Shortlist</h3>
+        <p class="text-[12px] leading-[18px] text-[#C8B6A6]">
+          Untuk menjaga objektivitas hasil pemilihan, Operator Data tidak memiliki akses melihat bobot AHP, peringkat SAW, uji sensitivitas, audit rumus, maupun shortlist 8 Besar. Setelah data valid, Tim Formatur (Role 2) mengambil alih proses SPK.
+        </p>
+      </div>
+      <a href="{{ url_for('data_candidates') }}" class="self-start shrink-0 px-4 py-2 rounded-[9px] bg-[#7C441E] hover:bg-[#633516] text-white text-[12px] font-medium">
+        Kembali ke Data Mentah -&gt;
+      </a>
+    </div>
+  </div>
+
+  <!-- PANDUAN ROLE 2: TIM FORMATUR / BPH -->
+  <div id="guide-panel-role2" class="{{ '' if current_role == 'tim_formatur' else 'hidden' }} grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-[14px]">
+    <div class="warm-card p-[18px] flex flex-col justify-between gap-3">
+      <div class="flex flex-col gap-2">
+        <span class="self-start px-2.5 py-0.5 rounded-full bg-[#FBF2E8] text-[#7C441E] text-[11px] font-bold">LANGKAH 1 • TINJAU DATA &amp; KUNCI AHP</span>
+        <h3 class="text-[15px] font-semibold text-[#221811]">Data Read-Only &amp; Kunci Bobot AHP</h3>
+        <p class="text-[12px] leading-[18px] text-[#5E4D40]">
+          Data mentah &amp; kriteria di menu Data Kandidat bersifat <strong>Read-Only</strong> bagi Tim Formatur. Buka menu <strong>Prioritas &amp; Kunci AHP</strong> untuk mengatur 5 kriteria tetap (C1–C5) hingga konsisten (<strong>CR &le; 10%</strong>), lalu klik <strong>Kunci Bobot AHP</strong>.
+        </p>
+      </div>
+      <div class="flex gap-2">
+        <a href="{{ url_for('ahp_priority') }}" class="px-3 py-1.5 rounded-[8px] bg-[#7C441E] text-white text-[12px] font-medium">
+          Atur &amp; Kunci AHP -&gt;
         </a>
-      </div>
-
-      <div class="warm-card p-[20px] flex flex-col justify-between gap-3">
-        <div class="flex flex-col gap-2">
-          <span class="w-fit px-[10px] py-[3px] rounded-full bg-[#FEE2E2] text-[11px] font-bold text-[#991B1B]">LANGKAH 3 • VALIDASI ANOMALI</span>
-          <h2 class="text-[16px] font-semibold text-[#221811]">Periksa Duplikat NPM &amp; Batas Angkatan</h2>
-          <p class="text-[13px] leading-[19px] text-[#5E4D40]">
-            Selesaikan peringatan data seperti NPM ganda (contoh: A029 &amp; A031) atau angkatan di luar 2024–2025 (A052), lalu klik <strong>Tandai Terverifikasi</strong> agar siap dibahas Tim Formatur.
-          </p>
-        </div>
-      </div>
-
-      <div class="warm-card p-[20px] flex flex-col justify-between gap-3">
-        <div class="flex flex-col gap-2">
-          <span class="w-fit px-[10px] py-[3px] rounded-full bg-[#DCFCE7] text-[11px] font-bold text-[#166534]">LANGKAH 4 • SERAH TERIMA</span>
-          <h2 class="text-[16px] font-semibold text-[#221811]">Pantau Status Kesiapan &amp; Audit</h2>
-          <p class="text-[13px] leading-[19px] text-[#5E4D40]">
-            Operator Data hanya dapat membaca bobot AHP dan peringkat tanpa mengubah keputusan prioritas atau panel rahasia Plotting 10/4 Pa–Pi milik Tim Formatur.
-          </p>
-        </div>
-        <a href="{{ url_for('dashboard') }}" class="w-fit px-[12px] py-[7px] rounded-[9px] bg-white border border-[#D5C3B0] text-[#221811] text-[12px] font-medium">
-          Lihat Dashboard Ringkasan -&gt;
+        <a href="{{ url_for('data_candidates') }}" class="px-3 py-1.5 rounded-[8px] bg-white border border-[#D5C3B0] text-[#221811] text-[12px] font-medium">
+          Cek Data
         </a>
       </div>
     </div>
-  </section>
 
-  <!-- ROLE 2 GUIDE PANEL -->
-  <section id="guide-panel-role2" class="{{ '' if current_role == 'tim_formatur' else 'hidden' }} flex flex-col gap-[14px]">
-    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-[14px]">
-      <div class="warm-card p-[20px] flex flex-col justify-between gap-3">
-        <div class="flex flex-col gap-2">
-          <span class="w-fit px-[10px] py-[3px] rounded-full bg-[#FBF2E8] border border-[#E5C7A8] text-[11px] font-bold text-[#7C441E]">LANGKAH 1 • BOBOT AHP</span>
-          <h2 class="text-[15px] font-semibold text-[#221811]">Atur Prioritas Kriteria</h2>
-          <p class="text-[12px] leading-[18px] text-[#5E4D40]">
-            Sesuaikan tingkat kepentingan antar kriteria memakai slider di menu <strong>Prioritas Kriteria AHP</strong> hingga status menyatakan <strong>Konsisten (CR ≤ 10%)</strong>.
-          </p>
-        </div>
-        <a href="{{ url_for('ahp_priority') }}" class="w-fit px-[12px] py-[7px] rounded-[9px] bg-[#7C441E] text-white text-[12px] font-medium">
-          Atur Prioritas AHP -&gt;
+    <div class="warm-card p-[18px] flex flex-col justify-between gap-3">
+      <div class="flex flex-col gap-2">
+        <span class="self-start px-2.5 py-0.5 rounded-full bg-[#FBF2E8] text-[#7C441E] text-[11px] font-bold">LANGKAH 2 • PRIVASI PLENO &amp; .XLSX</span>
+        <h3 class="text-[15px] font-semibold text-[#221811]">Mode Privasi Proyektor &amp; Excel Terbuka</h3>
+        <p class="text-[12px] leading-[18px] text-[#5E4D40]">
+          Nyalakan Mode Anonim di <strong>Mode Privasi Global</strong> saat menampilkan layar di forum pleno agar tidak ada bias nama. Saat mencetak arsip resmi, file <strong>.xlsx</strong> tetap dicetak terbuka dengan nama &amp; NPM asli.
+        </p>
+      </div>
+      <a href="{{ url_for('privacy_export') }}" class="self-start px-3 py-1.5 rounded-[8px] bg-white border border-[#D5C3B0] text-[#221811] text-[12px] font-medium">
+        Buka Mode Privasi -&gt;
+      </a>
+    </div>
+
+    <div class="warm-card p-[18px] flex flex-col justify-between gap-3">
+      <div class="flex flex-col gap-2">
+        <span class="self-start px-2.5 py-0.5 rounded-full bg-[#FBF2E8] text-[#7C441E] text-[11px] font-bold">LANGKAH 3 • HITUNG SAW &amp; AUDIT EXCEL</span>
+        <h3 class="text-[15px] font-semibold text-[#221811]">Jalankan SAW &amp; Telusuri Audit Excel</h3>
+        <p class="text-[12px] leading-[18px] text-[#5E4D40]">
+          Setelah bobot AHP dikunci, klik <strong>Hitung Peringkat SAW Sekarang</strong> di menu Peringkat SAW. Telusuri Rincian Breakdown kandidat maupun rincian langkah persis Excel di <strong>Audit Rumus AHP–SAW</strong>.
+        </p>
+      </div>
+      <div class="flex gap-2">
+        <a href="{{ url_for('saw_ranking') }}" class="px-3 py-1.5 rounded-[8px] bg-[#7C441E] text-white text-[12px] font-medium">
+          Peringkat SAW
         </a>
-      </div>
-
-      <div class="warm-card p-[20px] flex flex-col justify-between gap-3">
-        <div class="flex flex-col gap-2">
-          <span class="w-fit px-[10px] py-[3px] rounded-full bg-[#FBF2E8] border border-[#E5C7A8] text-[11px] font-bold text-[#7C441E]">LANGKAH 2 • PRIVASI OPSIONAL</span>
-          <h2 class="text-[15px] font-semibold text-[#221811]">Nyalakan Mode Privasi Pleno</h2>
-          <p class="text-[12px] leading-[18px] text-[#5E4D40]">
-            Bila layar akan ditampilkan di proyektor rapat agar tidak bias nama/NPM, aktifkan sakelar global di <strong>Mode Privasi Global</strong>.
-          </p>
-        </div>
-        <a href="{{ url_for('privacy_export') }}" class="w-fit px-[12px] py-[7px] rounded-[9px] bg-white border border-[#D5C3B0] text-[#221811] text-[12px] font-medium">
-          Buka Mode Privasi -&gt;
+        <a href="{{ url_for('audit_formula') }}" class="px-3 py-1.5 rounded-[8px] bg-[#FEF3C7] border border-[#F59E0B] text-[#7C441E] text-[12px] font-medium">
+          Audit Excel
         </a>
-      </div>
-
-      <div class="warm-card p-[20px] flex flex-col justify-between gap-3">
-        <div class="flex flex-col gap-2">
-          <span class="w-fit px-[10px] py-[3px] rounded-full bg-[#FBF2E8] border border-[#E5C7A8] text-[11px] font-bold text-[#7C441E]">LANGKAH 3 • RANKING &amp; AUDIT</span>
-          <h2 class="text-[15px] font-semibold text-[#221811]">Periksa Skor SAW &amp; Breakdown</h2>
-          <p class="text-[12px] leading-[18px] text-[#5E4D40]">
-            Saring Putra/Putri di menu <strong>Peringkat Kandidat</strong> dan klik <strong>Breakdown</strong> pada kandidat untuk melihat alasan skornya, atau cek rincian rumus lengkap di <strong>Audit Rumus AHP–SAW</strong>.
-          </p>
-        </div>
-        <div class="flex flex-wrap gap-2">
-          <a href="{{ url_for('saw_ranking') }}" class="px-[11px] py-[6px] rounded-[8px] bg-[#7C441E] text-white text-[12px] font-medium">Peringkat SAW</a>
-          <a href="{{ url_for('audit_formula') }}" class="px-[11px] py-[6px] rounded-[8px] bg-[#FEF3C7] border border-[#F59E0B] text-[#7C441E] text-[12px] font-medium">Audit Rumus</a>
-        </div>
-      </div>
-
-      <div class="warm-card p-[20px] flex flex-col justify-between gap-3">
-        <div class="flex flex-col gap-2">
-          <span class="w-fit px-[10px] py-[3px] rounded-full bg-[#FFEDD5] text-[11px] font-bold text-[#9A3412]">LANGKAH 4 • UJI KEPEKAAN</span>
-          <h2 class="text-[15px] font-semibold text-[#221811]">Simulasi Sensitivitas (±8%)</h2>
-          <p class="text-[12px] leading-[18px] text-[#5E4D40]">
-            Bandingkan skenario S0–S10 di <strong>Uji Sensitivitas</strong> untuk memeriksa kandidat mana yang sensitif terhadap perubahan bobot kriteria.
-          </p>
-        </div>
-        <a href="{{ url_for('sensitivity') }}" class="w-fit px-[12px] py-[7px] rounded-[9px] bg-white border border-[#D5C3B0] text-[#221811] text-[12px] font-medium">
-          Uji Sensitivitas -&gt;
-        </a>
-      </div>
-
-      <div class="warm-card p-[20px] flex flex-col justify-between gap-3">
-        <div class="flex flex-col gap-2">
-          <span class="w-fit px-[10px] py-[3px] rounded-full bg-[#DCFCE7] text-[11px] font-bold text-[#166534]">LANGKAH 5 • KEPUTUSAN PLOTTING</span>
-          <h2 class="text-[15px] font-semibold text-[#221811]">Plotting 10 Besar → 4 Besar Pa &amp; Pi</h2>
-          <p class="text-[12px] leading-[18px] text-[#5E4D40]">
-            Tetapkan shortlist internal 10 Putra &amp; 10 Putri, lalu kerucutkan menjadi 4 Putra &amp; 4 Putri final untuk diumumkan di forum pencoblosan.
-          </p>
-        </div>
-        {% if current_role == 'tim_formatur' %}
-        <a href="{{ url_for('plotting') }}" class="w-fit px-[12px] py-[7px] rounded-[9px] bg-[#7C441E] text-white text-[12px] font-medium">
-          Buka Plotting 10/4 -&gt;
-        </a>
-        {% endif %}
-      </div>
-
-      <div class="bg-[#2E1F16] border border-[#422E21] rounded-[14px] p-[20px] flex flex-col justify-between gap-3 text-[#FAF6F0]">
-        <div class="flex flex-col gap-2">
-          <span class="w-fit px-[10px] py-[3px] rounded-full bg-[#422E21] border border-[#F59E0B] text-[11px] font-bold text-[#FDE68A]">TAHAP SETELAH SPK</span>
-          <h2 class="text-[15px] font-semibold text-white">Pencoblosan &amp; Uji Visi–Misi</h2>
-          <p class="text-[12px] leading-[18px] text-[#C8B6A6]">
-            Sesudah daftar 4 Putra &amp; 4 Putri diumumkan, proses pencoblosan, uji kelayakan visi-misi, dan penetapan 1 Ketua UKM dilakukan secara langsung oleh Forum Musyawarah (di luar sistem SPK).
-          </p>
-        </div>
       </div>
     </div>
-  </section>
+
+    <div class="warm-card p-[18px] flex flex-col justify-between gap-3">
+      <div class="flex flex-col gap-2">
+        <span class="self-start px-2.5 py-0.5 rounded-full bg-[#FBF2E8] text-[#7C441E] text-[11px] font-bold">LANGKAH 4 • UJI KEPEKAAN BOBOT</span>
+        <h3 class="text-[15px] font-semibold text-[#221811]">Simulasi Sensitivitas (&plusmn;8%)</h3>
+        <p class="text-[12px] leading-[18px] text-[#5E4D40]">
+          Bandingkan skenario S0–S10 pada menu <strong>Uji Sensitivitas</strong> untuk memeriksa kestabilan peringkat kandidat teratas apabila bobot salah satu kriteria digeser.
+        </p>
+      </div>
+      <a href="{{ url_for('sensitivity') }}" class="self-start px-3 py-1.5 rounded-[8px] bg-white border border-[#D5C3B0] text-[#221811] text-[12px] font-medium">
+        Uji Sensitivitas -&gt;
+      </a>
+    </div>
+
+    <div class="warm-card p-[18px] flex flex-col justify-between gap-3">
+      <div class="flex flex-col gap-2">
+        <span class="self-start px-2.5 py-0.5 rounded-full bg-[#DCFCE7] text-[#166534] text-[11px] font-bold">LANGKAH 5 • SHORTLIST 8 BESAR FINAL</span>
+        <h3 class="text-[15px] font-semibold text-[#221811]">Peringkat Terpadu 8 Besar Ketua UKM</h3>
+        <p class="text-[12px] leading-[18px] text-[#5E4D40]">
+          Peringkat Putra dan Putri digabung menjadi satu daftar tunggal karena pemilihan hanya menetapkan 1 Ketua UKM. Konfirmasi daftar <strong>8 Besar Final</strong> untuk tahap pencoblosan.
+        </p>
+      </div>
+      <a href="{{ url_for('plotting') }}" class="self-start px-3 py-1.5 rounded-[8px] bg-[#7C441E] text-white text-[12px] font-medium">
+        Buka 8 Besar Final -&gt;
+      </a>
+    </div>
+
+    <div class="warm-card p-[18px] bg-[#1F140E] border-[#422E21] text-[#FAF6F0] flex flex-col justify-between gap-3">
+      <div class="flex flex-col gap-2">
+        <span class="self-start px-2.5 py-0.5 rounded-full bg-[#2E1F16] border border-[#F59E0B] text-[#F59E0B] text-[11px] font-bold">TAHAP AKHIR • PENETAPAN KETUA</span>
+        <h3 class="text-[15px] font-semibold text-white">Pencoblosan &amp; Uji Visi–Misi (Mubes)</h3>
+        <p class="text-[12px] leading-[18px] text-[#C8B6A6]">
+          Delapan besar finalis hasil rekomendasi SPK menjalani uji kelayakan visi–misi dan pencoblosan langsung di Forum Musyawarah Besar untuk menetapkan 1 Ketua UKM terpilih.
+        </p>
+      </div>
+    </div>
+  </div>
 {% endblock %}

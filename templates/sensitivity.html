@@ -75,7 +75,11 @@
     <div id="sens-alert-box" class="bg-[#FFEDD5] border border-[#FDBA74] rounded-[10px] px-[14px] py-[10px] flex items-start sm:items-center gap-[10px]">
       <img alt="" class="size-[18px] shrink-0 mt-0.5 sm:mt-0" src="{{ url_for('static', filename='icons/05d63.svg') }}" />
       <p id="sens-alert-text" class="text-[12px] leading-[17px] text-[#9A3412]">
+        {% if privacy_anon %}
+        Temuan Skenario S7 (Bobot C4 Prestasi -0,08): Rank #1 bergeser dari Kandidat A001 (92,28) menjadi Kandidat A028 (93,12). Namun seluruh isi Top-10 tetap sama!
+        {% else %}
         Temuan Skenario S7 (Bobot C4 Prestasi -0,08): Rank #1 bergeser dari A001 Aditya (92,28) menjadi A028 Iman Lintang Waluyo (93,12). Namun seluruh isi Top-10 tetap sama!
+        {% endif %}
       </p>
     </div>
   </section>

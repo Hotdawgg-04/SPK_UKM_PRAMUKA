@@ -1,104 +1,160 @@
 {% extends "base.html" %}
-{% block title %}Plotting 10/4 Putra &amp; Putri — SPK UKM Pramuka{% endblock %}
-{% block page_title %}Plotting Kandidat 10 Besar → 4 Besar (Putra &amp; Putri){% endblock %}
-{% block page_subtitle %}Memilih kuota kandidat terbaik dari masing-masing satuan menuju tahap pengumuman pencoblosan 4 Putra &amp; 4 Putri.{% endblock %}
+{% block title %}Shortlist 8 Besar Final — SPK UKM Pramuka{% endblock %}
+{% block page_title %}Shortlist 8 Besar Final Kandidat Ketua UKM{% endblock %}
+{% block page_subtitle %}Peringkat Putra &amp; Putri dilebur menjadi satu daftar tunggal karena UKM hanya memilih 1 Ketua umum terbaik. Delapan peringkat teratas melaju ke Forum Mubes.{% endblock %}
 
 {% block header_actions %}
-  <a href="{{ url_for('privacy_export') }}"
+  <a href="{{ url_for('saw_ranking') }}"
      class="bg-white hover:bg-[#FAF6F0] border border-[#D5C3B0] text-[#221811] rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px]">
-    <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/05a12.svg') }}" />
-    <span>Atur Mode Privasi</span>
+    <span>&larr; Rincian Peringkat SAW</span>
   </a>
-  <button type="button" onclick="lockPlottingShortlist()"
+  <a href="{{ url_for('privacy_export') }}"
+     class="bg-[#FEF3C7] hover:bg-[#FDE68A]/70 border border-[#F59E0B] text-[#7C441E] rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px]">
+    <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/1e446.svg') }}" />
+    <span>Ekspor Terbuka (.xlsx)</span>
+  </a>
+  {% if ahp_locked and saw_computed %}
+  <button type="button" onclick="lockTop8Shortlist()"
           class="bg-[#7C441E] hover:bg-[#633516] text-white rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px] cursor-pointer">
     <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/80ac9.svg') }}" />
-    <span id="lock-plotting-label">Kunci Hasil Plotting</span>
+    <span>Konfirmasi Shortlist 8 Besar</span>
   </button>
+  {% endif %}
 {% endblock %}
 
 {% block content %}
-  <!-- Dual Unit Columns -->
-  <div class="grid grid-cols-1 xl:grid-cols-2 gap-[16px]">
-    <!-- Satuan Putra -->
-    <section class="warm-card border-[#7DD3FC] p-[18px] flex flex-col gap-[12px]">
-      <div class="bg-[#E0F2FE] rounded-[10px] px-[14px] py-[10px] flex items-center justify-between gap-2">
-        <div>
-          <h2 class="text-[14px] font-semibold text-[#075985]">SATUAN PUTRA — PANGLIMA SUDIRMAN</h2>
-          <p class="text-[12px] text-[#075985]">Dari 29 Anggota Aktif</p>
-        </div>
-        <span id="putra-quota-badge" class="px-[10px] py-[4px] rounded-full bg-white text-[#075985] text-[12px] font-medium shrink-0">
-          4 Lolos / 10 Plot
-        </span>
-      </div>
-
-      <div class="flex flex-col gap-[8px]">
-        {% for p in putra %}
-        <div class="flex items-center justify-between gap-2 px-[12px] py-[9px] rounded-[10px] border {{ 'bg-[#FAF6F0] border-[#E5C7A8]' if p.is_top4 else 'bg-white border-[#E8DDD0]' }}">
-          <div class="flex items-center gap-[10px] min-w-0">
-            <span class="px-[10px] py-[3px] rounded-full text-[12px] shrink-0 {{ 'bg-[#7C441E] text-white' if p.is_top4 else 'bg-[#F4EDE4] text-[#5E4D40]' }}">
-              {{ p.rank_unit }}
-            </span>
-            <div class="min-w-0">
-              <p class="text-[13px] font-medium text-[#221811] truncate">{{ ('Kandidat ' + p.code) if privacy_anon else (p.code + ' • ' + p.name) }}</p>
-              <p class="text-[12px] text-[#8C7A6B]">{{ p.global_rank }}</p>
-            </div>
-          </div>
-          <div class="flex items-center gap-[8px] shrink-0">
-            <span class="text-[14px] font-semibold text-[#7C441E]">{{ p.score }}</span>
-            <button type="button" onclick="togglePlottingStage(this, 'putra')"
-                    data-stage="{{ 'top4' if p.is_top4 else 'top10' }}"
-                    class="px-[10px] py-[3px] rounded-full text-[12px] cursor-pointer {{ 'bg-[#FEF3C7] border border-[#F59E0B] text-[#9A3412]' if p.is_top4 else 'bg-[#F4EDE4] text-[#5E4D40]' }}">
-              {{ '4 Besar Final' if p.is_top4 else '10 Besar Plot' }}
-            </button>
-          </div>
-        </div>
-        {% endfor %}
-      </div>
-    </section>
-
-    <!-- Satuan Putri -->
-    <section class="warm-card border-[#E879F9] p-[18px] flex flex-col gap-[12px]">
-      <div class="bg-[#FAE8FF] rounded-[10px] px-[14px] py-[10px] flex items-center justify-between gap-2">
-        <div>
-          <h2 class="text-[14px] font-semibold text-[#86198F]">SATUAN PUTRI — RA KARTINI</h2>
-          <p class="text-[12px] text-[#86198F]">Dari 77 Anggota Aktif</p>
-        </div>
-        <span id="putri-quota-badge" class="px-[10px] py-[4px] rounded-full bg-white text-[#86198F] text-[12px] font-medium shrink-0">
-          4 Lolos / 10 Plot
-        </span>
-      </div>
-
-      <div class="flex flex-col gap-[8px]">
-        {% for p in putri %}
-        <div class="flex items-center justify-between gap-2 px-[12px] py-[9px] rounded-[10px] border {{ 'bg-[#FAF6F0] border-[#E5C7A8]' if p.is_top4 else 'bg-white border-[#E8DDD0]' }}">
-          <div class="flex items-center gap-[10px] min-w-0">
-            <span class="px-[10px] py-[3px] rounded-full text-[12px] shrink-0 {{ 'bg-[#7C441E] text-white' if p.is_top4 else 'bg-[#F4EDE4] text-[#5E4D40]' }}">
-              {{ p.rank_unit }}
-            </span>
-            <div class="min-w-0">
-              <p class="text-[13px] font-medium text-[#221811] truncate">{{ ('Kandidat ' + p.code) if privacy_anon else (p.code + ' • ' + p.name) }}</p>
-              <p class="text-[12px] text-[#8C7A6B]">{{ p.global_rank }}</p>
-            </div>
-          </div>
-          <div class="flex items-center gap-[8px] shrink-0">
-            <span class="text-[14px] font-semibold text-[#7C441E]">{{ p.score }}</span>
-            <button type="button" onclick="togglePlottingStage(this, 'putri')"
-                    data-stage="{{ 'top4' if p.is_top4 else 'top10' }}"
-                    class="px-[10px] py-[3px] rounded-full text-[12px] cursor-pointer {{ 'bg-[#FEF3C7] border border-[#F59E0B] text-[#9A3412]' if p.is_top4 else 'bg-[#F4EDE4] text-[#5E4D40]' }}">
-              {{ '4 Besar Final' if p.is_top4 else '10 Besar Plot' }}
-            </button>
-          </div>
-        </div>
-        {% endfor %}
-      </div>
-    </section>
+  {% if not ahp_locked %}
+  <div class="warm-card p-[24px] border-[#FCA5A5] bg-[#FEF2F2]/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <span class="inline-block px-[10px] py-[2px] rounded-full bg-[#FEE2E2] text-[#991B1B] text-[11px] font-bold uppercase">Menunggu Penguncian AHP</span>
+      <h2 class="text-[17px] font-semibold text-[#7F1D1D] mt-1">Shortlist Belum Dapat Dibuka &mdash; Kunci Bobot AHP Terlebih Dahulu</h2>
+      <p class="text-[12px] text-[#991B1B] mt-1">Penentuan 8 Besar Final memerlukan hasil SAW dari bobot AHP yang sudah dikunci sah oleh Tim Formatur.</p>
+    </div>
+    <a href="{{ url_for('ahp_priority') }}" class="shrink-0 bg-[#7C441E] hover:bg-[#633516] text-white rounded-[10px] px-[16px] py-[10px] text-[13px] font-medium">
+      Kunci Bobot AHP Sekarang
+    </a>
   </div>
 
-  <!-- Dark Espresso Boundary Footer -->
-  <div class="bg-[#2E1F16] rounded-[12px] px-[14px] py-[10px] flex items-start sm:items-center gap-[10px]">
-    <img alt="" class="size-[18px] shrink-0 mt-0.5 sm:mt-0" src="{{ url_for('static', filename='icons/12e8e.svg') }}" />
-    <p class="text-[12px] leading-[17px] text-[#FAF6F0]">
-      Batas Sistem Pendukung Keputusan: Pencoblosan kandidat 4 Pa &amp; 4 Pi, Uji Kelayakan Visi-Misi, dan Penetapan 1 Ketua UKM dilakukan di Forum Musyawarah (di luar SPK).
+  {% elif not saw_computed %}
+  <div class="warm-card p-[24px] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <span class="inline-block px-[10px] py-[2px] rounded-full bg-[#DCFCE7] text-[#166534] text-[11px] font-bold uppercase">Bobot AHP Terkunci Sah</span>
+      <h2 class="text-[17px] font-semibold text-[#221811] mt-1">Jalankan Perhitungan SAW untuk Membuka 8 Besar Final</h2>
+      <p class="text-[12px] text-[#5E4D40] mt-1">Klik tombol di samping untuk menghitung seluruh nilai preferensi <em>V<sub>i</sub></em> terpadu Putra &amp; Putri.</p>
+    </div>
+    <form method="POST" action="{{ url_for('saw_compute') }}">
+      <button type="submit" class="shrink-0 bg-[#7C441E] hover:bg-[#633516] text-white rounded-[10px] px-[16px] py-[10px] text-[13px] font-semibold flex items-center gap-[8px] cursor-pointer">
+        <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/6353f.svg') }}" />
+        <span>Hitung Peringkat SAW Sekarang</span>
+      </button>
+    </form>
+  </div>
+
+  {% else %}
+  {% set top8_list = candidates | selectattr('is_top8') | list %}
+  {% set pa_in_top8 = top8_list | selectattr('unit_key', 'equalto', 'putra') | list | length %}
+  {% set pi_in_top8 = top8_list | selectattr('unit_key', 'equalto', 'putri') | list | length %}
+
+  <!-- Filter & Composition Bar Matching Figma Pill Controls -->
+  <div class="warm-card px-[14px] py-[10px] flex flex-wrap items-center justify-between gap-2.5">
+    <div class="flex flex-wrap items-center gap-[6px]">
+      <button type="button" id="btn-stage-8" onclick="toggleTop8Stage('top8')"
+              class="stage-btn px-[12px] py-[5px] rounded-full bg-[#7C441E] text-white text-[12px] cursor-pointer transition-colors">
+        Fokus 8 Besar Final ({{ top8_list|length }})
+      </button>
+      <button type="button" id="btn-stage-all" onclick="toggleTop8Stage('all')"
+              class="stage-btn px-[12px] py-[5px] rounded-full bg-[#F4EDE4] text-[#5E4D40] hover:bg-[#EDE2D5] text-[12px] cursor-pointer transition-colors">
+        Tampilkan Semua Peringkat ({{ candidates|length }})
+      </button>
+    </div>
+
+    <span id="plotting-selected-count" class="px-[11px] py-[4px] rounded-full bg-[#FBF2E8] border border-[#E5C7A8] text-[#7C441E] text-[12px] font-medium">
+      Komposisi 8 Besar Terpadu: {{ pa_in_top8 }} Putra + {{ pi_in_top8 }} Putri
+    </span>
+  </div>
+
+  <!-- Confirmation Banner -->
+  <div id="plotting-lock-banner" class="hidden bg-[#DCFCE7] border border-[#86EFAC] rounded-[12px] px-[16px] py-[11px] items-center justify-between gap-3 text-[12px] text-[#166534]">
+    <span><strong>Terkonfirmasi:</strong> Daftar 8 Besar Final ({{ top8_list|length }} kandidat teratas lintas satuan Putra &amp; Putri) siap diserahkan ke Forum Mubes.</span>
+    <a href="{{ url_for('export_open_xlsx') }}" class="font-semibold underline shrink-0">Unduh Rekapitulasi Terbuka (.xlsx) -&gt;</a>
+  </div>
+
+  <!-- Unified Card Echoing Figma 26:719 Container Style -->
+  <section class="warm-card p-[18px] border-[#E5C7A8] flex flex-col gap-[12px]">
+    <div class="bg-[#FBF2E8] border border-[#E5C7A8] rounded-[12px] px-[14px] py-[10px] flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h2 class="text-[14px] font-semibold text-[#7C441E] uppercase tracking-[0.02em]">
+          PERINGKAT TUNGGAL FINALIS — 8 BESAR KETUA UKM (PUTRA &amp; PUTRI)
+        </h2>
+        <p class="text-[11px] text-[#5E4D40]">Tanpa pemisahan kuota gender • murni berdasarkan nilai preferensi V<sub>i</sub> tertinggi</p>
+      </div>
+      <span class="px-[10px] py-[3px] rounded-full bg-white border border-[#E5C7A8] text-[#7C441E] text-[12px] font-medium">
+        {{ top8_list|length }} Lolos Final / {{ candidates|length }} Dinilai
+      </span>
+    </div>
+
+    <div class="border border-[#E8DDD0] rounded-[12px] overflow-hidden">
+      <div class="overflow-x-auto">
+        <table id="plotting-table" class="w-full text-left border-collapse text-[12px]">
+          <thead>
+            <tr class="bg-[#F4EDE4] border-b border-[#E8DDD0] text-[10px] font-bold uppercase tracking-[0.06em] text-[#5E4D40]">
+              <th class="py-[9px] px-[12px] w-[78px]">PERINGKAT</th>
+              <th class="py-[9px] px-[12px]">KODE &amp; NAMA CALON</th>
+              <th class="py-[9px] px-[12px]">SATUAN (INFO)</th>
+              <th class="py-[9px] px-[12px]">ANGK.</th>
+              <th class="py-[9px] px-[12px] text-right">NILAI V<sub>i</sub></th>
+              <th class="py-[9px] px-[12px] text-right">SKOR (/100)</th>
+              <th class="py-[9px] px-[12px] text-right">STATUS SHORTLIST</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#E8DDD0]">
+            {% for c in candidates %}
+            <tr data-top8="{{ 'true' if c.is_top8 else 'false' }}"
+                class="plotting-row transition-colors {{ 'bg-[#FAF6F0]' if (c.is_top8 and loop.index is even) else ('bg-white' if c.is_top8 else 'hidden bg-white opacity-75') }} hover:bg-[#FBF2E8]/70">
+              <td class="py-[10px] px-[12px] whitespace-nowrap">
+                <span class="inline-flex items-center justify-center min-w-[36px] px-[9px] py-[3px] rounded-full text-[12px] font-semibold {{ 'bg-[#7C441E] text-white' if c.is_top8 else 'bg-[#F4EDE4] text-[#5E4D40]' }}">
+                  #{{ c.rank }}
+                </span>
+              </td>
+              <td class="py-[10px] px-[12px]">
+                <p class="text-[13px] font-semibold text-[#221811]">{{ c.code }} • {{ c.name }}</p>
+                {% if not privacy_hide_npm %}
+                <p class="text-[11px] text-[#8C7A6B]">NPM {{ c.npm }}</p>
+                {% endif %}
+              </td>
+              <td class="py-[10px] px-[12px] whitespace-nowrap">
+                <span class="inline-block px-[9px] py-[2px] rounded-full text-[11px] {{ 'bg-[#E0F2FE] text-[#075985]' if c.unit_key == 'putra' else 'bg-[#FAE8FF] text-[#86198F]' }}">
+                  {{ c.unit }}
+                </span>
+              </td>
+              <td class="py-[10px] px-[12px] text-[#5E4D40]">{{ c.angkatan }}</td>
+              <td class="py-[10px] px-[12px] text-right font-mono font-medium text-[#5E4D40] tabular-nums">{{ c.vi }}</td>
+              <td class="py-[10px] px-[12px] text-right text-[14px] font-bold text-[#7C441E] tabular-nums">{{ c.score_100 }}</td>
+              <td class="py-[10px] px-[12px] text-right whitespace-nowrap">
+                {% if c.is_top8 %}
+                <span class="inline-block px-[10px] py-[3px] rounded-full bg-[#FEF3C7] border border-[#F59E0B] text-[#9A3412] text-[11px] font-semibold">
+                  8 Besar Final
+                </span>
+                {% else %}
+                <span class="inline-block px-[10px] py-[3px] rounded-full bg-[#F4EDE4] text-[#5E4D40] text-[11px]">
+                  Di Luar 8 Besar
+                </span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Dark Espresso Bottom Info Strip Echoing Figma 26:719 -->
+  <div class="bg-[#1F140E] border border-[#422E21] rounded-[12px] px-[16px] py-[11px] flex items-center gap-[10px] text-[#FAF6F0]">
+    <img alt="" class="size-[16px] shrink-0" src="{{ url_for('static', filename='icons/02cac.svg') }}" />
+    <p class="text-[12px] text-[#C8B6A6]">
+      Peringkat Putra dan Putri digabung ke satu daftar terpadu karena pemilihan hanya menentukan 1 Ketua UKM. Gunakan <strong class="text-[#FAF6F0]">Ekspor Terbuka (.xlsx)</strong> untuk dokumentasi resmi.
     </p>
   </div>
+  {% endif %}
 {% endblock %}

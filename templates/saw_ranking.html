@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% block title %}Peringkat Kandidat SAW &amp; Breakdown — SPK UKM Pramuka{% endblock %}
+{% block title %}2. Peringkat SAW &amp; Breakdown — SPK UKM Pramuka{% endblock %}
 {% block page_title %}Hasil Peringkat Kandidat Ketua UKM{% endblock %}
-{% block page_subtitle %}Fokus pada hasil akhir &amp; keunggulan kandidat. Klik tombol [Breakdown] kapan saja untuk melihat alasan perhitungan skornya.{% endblock %}
+{% block page_subtitle %}Pemeringkatan terpadu Putra &amp; Putri untuk 1 Ketua UKM setelah bobot AHP dikunci. Klik [Breakdown] kapan saja untuk menelusuri rincian skor.{% endblock %}
 
 {% block header_actions %}
   <a href="{{ url_for('audit_formula') }}"
@@ -9,93 +9,172 @@
     <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/ef0ea.svg') }}" />
     <span>Audit Rumus -&gt;</span>
   </a>
-  {% if current_role == 'tim_formatur' %}
   <a href="{{ url_for('plotting') }}"
      class="bg-[#7C441E] hover:bg-[#633516] text-white rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px]">
-    <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/7c369.svg') }}" />
-    <span>Lanjut Plotting 10/4 -&gt;</span>
+    <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/506f5.svg') }}" />
+    <span>Lanjut Shortlist 8 Besar -&gt;</span>
   </a>
-  {% endif %}
 {% endblock %}
 
 {% block content %}
+  {% if not ahp_locked %}
+  <!-- Gate 1: AHP Belum Dikunci -->
+  <div class="warm-card p-[24px] border-[#FCA5A5] bg-[#FEF2F2]/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div class="flex items-start gap-[14px]">
+      <div class="size-[42px] rounded-[10px] bg-[#FEE2E2] border border-[#FCA5A5] flex items-center justify-center shrink-0">
+        <img alt="" class="size-[22px]" src="{{ url_for('static', filename='icons/4d1c7.svg') }}" />
+      </div>
+      <div>
+        <span class="inline-block px-[10px] py-[2px] rounded-full bg-[#FEE2E2] text-[#991B1B] text-[11px] font-bold uppercase tracking-[0.04em]">
+          Menunggu Penguncian AHP
+        </span>
+        <h2 class="text-[17px] font-semibold text-[#7F1D1D] mt-1">
+          Bobot AHP Belum Dikunci oleh Tim Formatur
+        </h2>
+        <p class="text-[12px] leading-[18px] text-[#991B1B] mt-1 max-w-2xl">
+          Perhitungan normalisasi dan peringkat SAW baru dapat dijalankan setelah Tim Formatur menetapkan perbandingan 5 kriteria tetap (C1–C5) dan mengunci bobot AHP dengan rasio konsistensi <strong>CR &le; 10%</strong>.
+        </p>
+      </div>
+    </div>
+    <a href="{{ url_for('ahp_priority') }}"
+       class="shrink-0 bg-[#7C441E] hover:bg-[#633516] text-white rounded-[10px] px-[16px] py-[10px] text-[13px] font-medium flex items-center gap-[8px] self-start sm:self-center">
+      <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/80ac9.svg') }}" />
+      <span>Tentukan &amp; Kunci Bobot AHP</span>
+    </a>
+  </div>
+
+  {% elif not saw_computed %}
+  <!-- Gate 2: AHP Sudah Terkunci, Siap Hitung SAW via Tombol -->
+  <div class="warm-card p-[24px] flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+    <div class="flex flex-col gap-2.5">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="inline-flex items-center gap-[6px] px-[10px] py-[4px] rounded-full bg-[#DCFCE7] text-[#166534] text-[12px] font-semibold">
+          <img alt="" class="size-[14px]" src="{{ url_for('static', filename='icons/5ff9f.svg') }}" />
+          <span>Bobot AHP Terkunci Sah (CR {{ ahp.cr_pct }})</span>
+        </span>
+        {% for wc in ahp.weight_cards %}
+        <span class="px-[9px] py-[3px] rounded-full bg-[#FBF2E8] border border-[#E5C7A8] text-[#7C441E] text-[11px] font-medium">
+          {{ wc.code }} {{ wc.pct }}
+        </span>
+        {% endfor %}
+      </div>
+      <h2 class="text-[18px] font-semibold text-[#221811]">Siap Menjalankan Perhitungan Metode SAW</h2>
+      <p class="text-[12px] leading-[18px] text-[#5E4D40] max-w-2xl">
+        Bobot AHP telah dikunci. Tekan tombol di samping untuk menjalankan perhitungan Matriks Keputusan X, normalisasi R, perkalian w&times;R, dan menampilkan peringkat terpadu kandidat Putra &amp; Putri.
+      </p>
+    </div>
+    <div class="flex flex-col items-stretch sm:items-end gap-2 shrink-0">
+      <form method="POST" action="{{ url_for('saw_compute') }}">
+        <button type="submit" id="btn-compute-saw"
+                class="w-full sm:w-auto bg-[#7C441E] hover:bg-[#633516] text-white rounded-[10px] px-[18px] py-[11px] text-[13px] font-semibold flex items-center justify-center gap-[8px] cursor-pointer transition-colors">
+          <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/6353f.svg') }}" />
+          <span>Hitung Peringkat SAW Sekarang</span>
+        </button>
+      </form>
+      <a href="{{ url_for('ahp_priority') }}" class="text-[12px] text-[#7C441E] hover:underline text-center sm:text-right">
+        &larr; Tinjau Ulang Bobot AHP
+      </a>
+    </div>
+  </div>
+
+  {% else %}
+  <!-- Main Active Content Matching Figma 25:289 (SAW Result-First + Breakdown Drawer) -->
   <div class="flex flex-col xl:flex-row gap-[16px] items-start">
-    <!-- Left Workspace: Filter Bar + Clean Result-First Table -->
-    <div class="flex-1 w-full flex flex-col gap-[12px] min-w-0">
-      <div class="warm-card p-[12px] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+    <!-- Left Column: Filter Pill Bar + Compact Table + Warm Footnote -->
+    <div class="flex-1 min-w-0 w-full flex flex-col gap-[12px]">
+      <!-- Filter Pill Bar -->
+      <div class="warm-card px-[14px] py-[10px] flex flex-wrap items-center justify-between gap-2.5">
         <div class="flex flex-wrap items-center gap-[6px]">
           <button type="button" data-unit-filter="all" onclick="filterSawTable('all', this)"
-                  class="saw-filter-pill px-[10px] py-[4px] rounded-full bg-[#7C441E] text-white text-[12px] cursor-pointer">
-            Semua ({{ meta.total_candidates }})
+                  class="saw-filter-pill px-[11px] py-[5px] rounded-full bg-[#7C441E] text-white text-[12px] cursor-pointer transition-colors">
+            Semua ({{ candidates|length }})
           </button>
           <button type="button" data-unit-filter="putra" onclick="filterSawTable('putra', this)"
-                  class="saw-filter-pill px-[10px] py-[4px] rounded-full bg-[#E0F2FE] text-[#075985] text-[12px] cursor-pointer">
-            Putra • Pa ({{ meta.putra_count }})
+                  class="saw-filter-pill px-[11px] py-[5px] rounded-full bg-[#E0F2FE] text-[#075985] text-[12px] cursor-pointer transition-colors">
+            Putra • Pa
           </button>
           <button type="button" data-unit-filter="putri" onclick="filterSawTable('putri', this)"
-                  class="saw-filter-pill px-[10px] py-[4px] rounded-full bg-[#FAE8FF] text-[#86198F] text-[12px] cursor-pointer">
-            Putri • Pi ({{ meta.putri_count }})
+                  class="saw-filter-pill px-[11px] py-[5px] rounded-full bg-[#FAE8FF] text-[#86198F] text-[12px] cursor-pointer transition-colors">
+            Putri • Pi
           </button>
-        </div>
-
-        <div class="flex items-center gap-2">
-          <select id="saw-cohort-filter" onchange="filterSawTable()"
-                  class="bg-[#F4EDE4] border border-[#E8DDD0] rounded-[8px] px-[10px] py-[6px] text-[12px] text-[#221811] focus:outline-none focus:border-[#7C441E] cursor-pointer">
+          <select id="saw-angkatan-filter" onchange="filterSawTable()"
+                  class="px-[10px] py-[5px] rounded-full bg-[#F4EDE4] border border-[#E8DDD0] text-[#5E4D40] text-[12px] focus:outline-none cursor-pointer">
             <option value="all">Semua Angkatan</option>
             <option value="2024">Angkatan 2024</option>
             <option value="2025">Angkatan 2025</option>
+            <option value="2023">Angkatan 2023</option>
           </select>
-          <div class="flex items-center gap-[7px] bg-[#F4EDE4] border border-[#E8DDD0] rounded-[8px] px-[10px] py-[6px] sm:w-[195px]">
+        </div>
+
+        <div class="flex items-center gap-2 flex-1 sm:flex-initial justify-end">
+          <div class="flex items-center gap-[7px] bg-[#F4EDE4] border border-[#E8DDD0] rounded-full px-[12px] py-[5px] w-full sm:w-[215px]">
             <img alt="" class="size-[14px] shrink-0" src="{{ url_for('static', filename='icons/81e0e.svg') }}" />
-            <input id="saw-search-input" type="text" placeholder="Cari kode / nama..."
-                   oninput="filterSawTable()"
+            <input type="text" id="saw-search-input" oninput="filterSawTable()"
+                   placeholder="Cari kode / nama..."
                    class="bg-transparent text-[12px] text-[#221811] placeholder-[#8C7A6B] w-full focus:outline-none" />
           </div>
+          <span id="saw-count-badge" class="hidden sm:inline-block px-[10px] py-[4px] rounded-full bg-[#FBF2E8] border border-[#E5C7A8] text-[#7C441E] text-[11px] font-medium shrink-0">
+            {{ candidates|length }} calon
+          </span>
         </div>
       </div>
 
-      <!-- Result-First Table -->
+      <!-- Ranking Table Card -->
       <div class="warm-card overflow-hidden">
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
               <tr class="bg-[#F4EDE4] border-b border-[#E8DDD0] text-[10px] font-bold tracking-[0.06em] text-[#5E4D40] uppercase">
-                <th class="py-[10px] px-[10px]">RANK</th>
-                <th class="py-[10px] px-[10px]">KANDIDAT &amp; SATUAN</th>
-                <th class="py-[10px] px-[10px]">KEUNGGULAN UTAMA</th>
-                <th class="py-[10px] px-[10px]">SKOR</th>
-                <th class="py-[10px] px-[10px]">RINCIAN</th>
+                <th class="py-[10px] px-[8px] w-[52px]">RANK</th>
+                <th class="py-[10px] px-[8px]">KANDIDAT &amp; SATUAN</th>
+                <th class="py-[10px] px-[8px]">KEUNGGULAN UTAMA</th>
+                <th class="py-[10px] px-[8px] text-right w-[82px]">SKOR (/100)</th>
+                <th class="py-[10px] px-[8px] text-right w-[124px]">RINCIAN SKOR</th>
               </tr>
             </thead>
-            <tbody id="saw-table-body" class="divide-y divide-[#E8DDD0]">
+            <tbody id="saw-tbody" class="divide-y divide-[#E8DDD0] text-[12px]">
               {% for c in candidates %}
-              {% set is_selected = (c.code == selected.code) %}
-              <tr data-unit="{{ c.unit_key }}" data-cohort="{{ c.angkatan }}" data-search="{{ (c.code + ' ' + c.name)|lower }}" data-code="{{ c.code }}"
-                  class="saw-row {{ 'bg-[#FBF2E8]' if is_selected else ('bg-[#FAF6F0]' if loop.index is even else 'bg-white') }} transition-colors">
-                <td class="py-[11px] px-[10px] whitespace-nowrap">
-                  <span class="inline-block px-[9px] py-[3px] rounded-full text-[12px] {{ 'bg-[#FEF3C7] border border-[#F59E0B] text-[#9A3412]' if c.rank == 1 else 'bg-[#F4EDE4] text-[#5E4D40]' }}">
+              {% set is_sel = selected and c.code == selected.code %}
+              <tr data-code="{{ c.code }}"
+                  data-rank="{{ c.rank }}"
+                  data-unit="{{ c.unit_key }}"
+                  data-cohort="{{ c.angkatan }}"
+                  data-search="{{ (c.code ~ ' ' ~ c.name ~ ' ' ~ ('' if privacy_hide_npm else c.npm) ~ ' ' ~ c.unit ~ ' ' ~ c.angkatan)|lower }}"
+                  onclick="selectBreakdownCandidate('{{ c.code }}')"
+                  class="saw-row cursor-pointer transition-colors {{ 'bg-[#FBF2E8]' if is_sel else ('bg-[#FAF6F0]' if loop.index is even else 'bg-white') }} hover:bg-[#FBF2E8]/80">
+                <td class="py-[10px] px-[8px] whitespace-nowrap">
+                  <span class="inline-flex items-center justify-center min-w-[34px] px-[8px] py-[3px] rounded-full text-[12px] font-semibold {{ 'bg-[#FEF3C7] border border-[#F59E0B] text-[#9A3412]' if c.rank <= 8 else 'bg-[#F4EDE4] text-[#5E4D40]' }}">
                     #{{ c.rank }}
                   </span>
                 </td>
-                <td class="py-[11px] px-[10px]">
-                  <p class="text-[13px] font-medium text-[#221811] whitespace-nowrap">{{ c.code }} • {{ c.name }}</p>
-                  <div class="flex items-center gap-[6px] mt-1">
-                    {% if c.unit_key == 'putra' %}
-                      <span class="px-[8px] py-[2px] rounded-full bg-[#E0F2FE] text-[#075985] text-[11px]">Putra (Pa)</span>
-                    {% else %}
-                      <span class="px-[8px] py-[2px] rounded-full bg-[#FAE8FF] text-[#86198F] text-[11px]">Putri (Pi)</span>
+                <td class="py-[10px] px-[8px]">
+                  <p class="text-[13px] font-semibold text-[#221811] leading-[18px]">
+                    {{ c.code }} • {{ c.name }}
+                  </p>
+                  <div class="flex flex-wrap items-center gap-[5px] mt-[3px]">
+                    <span class="px-[8px] py-[1px] rounded-full text-[10px] font-medium {{ 'bg-[#E0F2FE] text-[#075985]' if c.unit_key == 'putra' else 'bg-[#FAE8FF] text-[#86198F]' }}">
+                      {{ 'Putra (Pa)' if c.unit_key == 'putra' else 'Putri (Pi)' }}
+                    </span>
+                    <span class="text-[11px] text-[#5E4D40]">Angk. {{ c.angkatan }}</span>
+                    {% if c.rank <= 8 %}
+                    <span class="px-[7px] py-[1px] rounded-full bg-[#FEF3C7] text-[#9A3412] text-[10px] font-semibold">8 Besar</span>
                     {% endif %}
-                    <span class="text-[11px] text-[#8C7A6B]">Angk. {{ c.angkatan }}</span>
                   </div>
                 </td>
-                <td class="py-[11px] px-[10px] text-[12px] text-[#221811]">{{ c.highlight }}</td>
-                <td class="py-[11px] px-[10px] text-[15px] font-semibold {{ 'text-[#7C441E]' if is_selected else 'text-[#221811]' }} whitespace-nowrap">{{ c.score_100 }}</td>
-                <td class="py-[11px] px-[10px] whitespace-nowrap">
-                  <button type="button" onclick="selectBreakdownCandidate('{{ c.code }}')"
+                <td class="py-[10px] px-[8px] text-[#5E4D40]">
+                  {{ c.highlight }}
+                </td>
+                <td class="py-[10px] px-[8px] text-right whitespace-nowrap">
+                  <p class="text-[14px] font-bold {{ 'text-[#7C441E]' if c.rank == 1 else 'text-[#221811]' }}">{{ c.score_100 }}</p>
+                  <p class="text-[10px] text-[#8C7A6B]">Vi = {{ c.vi }}</p>
+                </td>
+                <td class="py-[10px] px-[8px] text-right whitespace-nowrap">
+                  <button type="button"
                           data-btn-code="{{ c.code }}"
-                          class="breakdown-trigger inline-flex items-center gap-[5px] px-[9px] py-[5px] rounded-[8px] text-[12px] border cursor-pointer {{ 'bg-[#7C441E] border-[#7C441E] text-white' if is_selected else 'bg-[#FEF3C7] border-[#F59E0B] text-[#7C441E] hover:bg-[#FDE68A]' }}">
-                    <img alt="" class="size-[13px]" src="{{ url_for('static', filename='icons/' + ('6353f.svg' if is_selected else 'ef0ea.svg')) }}" />
-                    <span>{{ 'Sedang Dibuka' if is_selected else 'Breakdown' }}</span>
+                          onclick="event.stopPropagation(); selectBreakdownCandidate('{{ c.code }}')"
+                          class="breakdown-trigger inline-flex items-center gap-[5px] px-[9px] py-[5px] rounded-[8px] text-[11px] font-medium border cursor-pointer transition-colors {{ 'bg-[#7C441E] border-[#7C441E] text-white' if is_sel else 'bg-[#FEF3C7] border-[#F59E0B] text-[#7C441E] hover:bg-[#FDE68A]' }}">
+                    <img alt="" class="size-[12px]" src="{{ url_for('static', filename='icons/' + ('6353f.svg' if is_sel else 'ef0ea.svg')) }}" />
+                    <span>{{ 'Sedang Dibuka' if is_sel else 'Breakdown' }}</span>
                   </button>
                 </td>
               </tr>
@@ -105,57 +184,68 @@
         </div>
       </div>
 
-      <!-- Footer Info -->
-      <div class="bg-[#F4EDE4] border border-[#D5C3B0] rounded-[12px] px-[14px] py-[10px] flex flex-wrap items-center justify-between gap-2">
+      <!-- Footnote Strip Matching Figma -->
+      <div class="bg-[#F4EDE4] border border-[#E8DDD0] rounded-[12px] px-[14px] py-[10px] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <p class="text-[12px] text-[#5E4D40]">
-          Menampilkan Top 6 terkurasi dari {{ meta.total_candidates }} kandidat. Skor #106 terendah: {{ ('Kandidat ' + meta.lowest_candidate.code) if privacy_anon else (meta.lowest_candidate.code + ' ' + meta.lowest_candidate.name) }} (18,28).
+          Menampilkan <strong>{{ candidates|length }}</strong> kandidat aktif terpadu (Putra &amp; Putri digabung dari {{ meta.total_candidates }} data). Bobot AHP Terkunci: <strong>CR {{ ahp.cr_pct }}</strong>.
         </p>
-        <a href="{{ url_for('audit_formula') }}" class="px-[10px] py-[4px] rounded-full bg-white border border-[#D5C3B0] text-[12px] text-[#7C441E] hover:bg-[#FBF2E8]">
-          Lihat Rincian Audit Formula
-        </a>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <form method="POST" action="{{ url_for('saw_compute') }}">
+            <button type="submit"
+                    class="px-[11px] py-[5px] rounded-[8px] bg-white hover:bg-[#FAF6F0] border border-[#D5C3B0] text-[12px] font-medium text-[#221811] cursor-pointer">
+              Hitung Ulang SAW
+            </button>
+          </form>
+          <a href="{{ url_for('audit_formula') }}"
+             class="px-[11px] py-[5px] rounded-[8px] bg-white hover:bg-[#FAF6F0] border border-[#D5C3B0] text-[12px] font-medium text-[#7C441E]">
+            Lihat Audit Excel
+          </a>
+        </div>
       </div>
     </div>
 
-    <!-- Right Slide-Over Breakdown Drawer (392px) -->
-    <aside id="saw-breakdown-drawer" class="w-full xl:w-[392px] shrink-0 bg-white border-[1.5px] border-[#7C441E] rounded-[16px] overflow-hidden drawer-elevated">
-      <!-- Espresso Header -->
-      <div class="bg-[#1F140E] px-[18px] py-[16px] flex flex-col gap-[8px]">
-        <div class="flex items-center justify-between gap-2">
-          <span id="drawer-code-pill" class="px-[10px] py-[4px] rounded-full bg-[#422E21] border border-[#F59E0B] text-[12px] text-[#FDE68A]">
+    <!-- Right Breakdown Drawer (392px matching Figma 25:289) -->
+    <aside class="w-full xl:w-[392px] shrink-0 warm-card overflow-hidden drawer-elevated">
+      {% if selected %}
+      <!-- Dark Espresso Top Hero -->
+      <div class="bg-[#1F140E] px-[18px] py-[16px] text-[#FAF6F0] flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <span id="drawer-code-pill" class="inline-block px-[8px] py-[2px] rounded bg-[#2E1F16] border border-[#5E4D40] text-[#F59E0B] text-[10px] font-bold tracking-[0.05em] uppercase">
             BREAKDOWN SKOR • {{ selected.code }}
           </span>
-          <span id="drawer-rank-pill" class="px-[10px] py-[4px] rounded-full bg-[#E0F2FE] text-[12px] text-[#075985]">
+          <h2 id="drawer-name" class="text-[18px] font-bold text-white leading-[23px] mt-1.5 truncate">
+            {{ selected.name }}
+          </h2>
+          <p id="drawer-sub" data-hide-npm="{{ '1' if privacy_hide_npm else '0' }}" class="text-[12px] text-[#C8B6A6] mt-0.5">
+            Angkatan {{ selected.angkatan }} • {{ selected.pangkalan }}{% if not privacy_hide_npm %} • NPM {{ selected.npm }}{% endif %}
+          </p>
+        </div>
+        <div class="text-right shrink-0 flex flex-col items-end">
+          <span id="drawer-rank-pill"
+                class="px-[10px] py-[3px] rounded-full text-[11px] font-semibold {{ 'bg-[#E0F2FE] text-[#075985]' if selected.unit_key == 'putra' else 'bg-[#FAE8FF] text-[#86198F]' }}">
             Rank #{{ selected.rank }} • {{ 'Pa' if selected.unit_key == 'putra' else 'Pi' }}
           </span>
-        </div>
-
-        <div class="flex items-center justify-between gap-3">
-          <div>
-            <h2 id="drawer-name" class="text-[16px] font-semibold text-[#FAF6F0]">{{ selected.name }}</h2>
-            <p id="drawer-sub" class="text-[12px] text-[#C8B6A6]">Angkatan {{ selected.angkatan }} • {{ selected.pangkalan }}</p>
-          </div>
-          <div class="text-right shrink-0">
-            <p id="drawer-score" class="text-[26px] font-bold leading-[32px] tracking-[-0.02em] text-[#F59E0B]">{{ selected.score_100 }}</p>
-            <p class="text-[10px] font-bold tracking-[0.06em] text-[#C8B6A6] uppercase">SKOR AKHIR / 100</p>
-          </div>
+          <p id="drawer-score" class="text-[28px] font-bold text-[#F59E0B] leading-none mt-2 tabular-nums">
+            {{ selected.score_100 }}
+          </p>
+          <p class="text-[10px] font-bold tracking-[0.06em] text-[#C8B6A6] uppercase mt-1">SKOR AKHIR / 100</p>
         </div>
       </div>
 
       <!-- Drawer Body -->
-      <div class="px-[18px] pt-[14px] pb-[16px] flex flex-col gap-[10px]">
-        <!-- Mode Toggle Tabs inside Drawer -->
-        <div class="bg-[#F4EDE4] p-[4px] rounded-[10px] flex gap-[6px]">
+      <div class="p-[16px] bg-white flex flex-col gap-[12px]">
+        <div class="grid grid-cols-2 gap-[6px] p-[4px] bg-[#F4EDE4] rounded-[9px]">
           <button type="button" id="drawer-tab-detail" onclick="switchDrawerTab('detail')"
                   class="flex-1 py-[6px] rounded-[7px] bg-[#7C441E] text-white text-[12px] cursor-pointer">
-            Kontribusi + Detail Rumus
+            Kontribusi + Rumus
           </button>
           <button type="button" id="drawer-tab-compare" onclick="switchDrawerTab('compare')"
                   class="flex-1 py-[6px] rounded-[7px] text-[#5E4D40] text-[12px] cursor-pointer">
-            Bandingkan #2 &amp; #3
+            Ringkasan Top-3
           </button>
         </div>
 
-        <!-- Tab 1: Breakdown Bars -->
+        <!-- Tab 1: Criterion Contributions -->
         <div id="drawer-panel-detail" class="flex flex-col gap-[10px]">
           <div id="drawer-bars-container" class="flex flex-col gap-[8px]">
             {% for b in selected.breakdown %}
@@ -175,39 +265,61 @@
             {% endfor %}
           </div>
 
-          <!-- Proof Box -->
-          <div class="bg-[#FBF2E8] border border-[#E5C7A8] rounded-[10px] px-[12px] py-[10px] flex flex-col gap-[4px]">
-            <p class="text-[10px] font-bold tracking-[0.06em] text-[#7C441E] uppercase">PEMBUKTIAN JUMLAH SAW (Vi):</p>
-            <p id="drawer-proof-sum" class="text-[12px] text-[#221811] font-medium">{{ selected.formula_sum }}</p>
+          <div class="bg-[#F4EDE4] border border-[#E8DDD0] rounded-[10px] px-[12px] py-[10px]">
+            <p class="text-[10px] font-bold tracking-[0.06em] text-[#7C441E] uppercase">PEMBUKTIAN JUMLAH SAW (VI)</p>
+            <p id="drawer-proof-sum" class="text-[12px] font-medium text-[#221811] mt-1 leading-relaxed">
+              {{ selected.formula_sum }}
+            </p>
           </div>
         </div>
 
-        <!-- Tab 2: Quick Comparison -->
+        <!-- Tab 2: Quick Top 3 Comparison -->
         <div id="drawer-panel-compare" class="hidden flex-col gap-[8px]">
-          <p class="text-[12px] text-[#5E4D40]">Perbandingan selisih poin kandidat terhadap Top 3 keseluruhan:</p>
           {% for topc in candidates[:3] %}
-          <div class="bg-[#FAF6F0] border border-[#E8DDD0] rounded-[10px] p-3 flex items-center justify-between">
+          <div class="bg-[#FAF6F0] border border-[#E8DDD0] rounded-[10px] px-[12px] py-[9px] flex items-center justify-between">
             <div>
-              <p class="text-[13px] font-medium text-[#221811]">#{{ topc.rank }} {{ topc.code }} • {{ topc.name }}</p>
+              <p class="text-[13px] font-semibold text-[#221811]">#{{ topc.rank }} {{ topc.code }} • {{ topc.name }}</p>
               <p class="text-[11px] text-[#5E4D40]">{{ topc.unit }} • {{ topc.highlight }}</p>
             </div>
-            <span class="text-[16px] font-bold text-[#7C441E]">{{ topc.score_100 }}</span>
+            <div class="text-right">
+              <p class="text-[14px] font-bold text-[#7C441E]">{{ topc.score_100 }}</p>
+              <p class="text-[10px] text-[#8C7A6B]">Vi={{ topc.vi }}</p>
+            </div>
           </div>
           {% endfor %}
         </div>
 
         <a href="{{ url_for('audit_formula') }}"
-           class="bg-[#FEF3C7] hover:bg-[#FDE68A] border border-[#F59E0B] text-[#7C441E] rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center justify-center gap-[8px]">
-          <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/ef0ea.svg') }}" />
+           class="w-full bg-[#FEF3C7] hover:bg-[#FDE68A] border border-[#F59E0B] text-[#7C441E] rounded-[10px] py-[9px] px-4 text-[12px] font-semibold flex items-center justify-center gap-[8px] transition-colors">
+          <img alt="" class="size-[15px]" src="{{ url_for('static', filename='icons/ef0ea.svg') }}" />
           <span>Buka Audit Lengkap di Menu Rumus -&gt;</span>
         </a>
       </div>
+      {% else %}
+      <div class="p-6 text-[13px] text-[#5E4D40]">Belum ada kandidat yang dapat ditampilkan.</div>
+      {% endif %}
     </aside>
   </div>
-{% endblock %}
 
-{% block scripts %}
-<script>
-  window.SAW_CANDIDATES = {{ candidates | tojson }};
-</script>
+  {% set saw_js_payload = [] %}
+  {% for c in candidates %}
+    {% set _ = saw_js_payload.append({
+      "code": c.code,
+      "name": c.name,
+      "npm": "" if privacy_hide_npm else c.npm,
+      "angkatan": c.angkatan,
+      "unit": c.unit,
+      "unit_key": c.unit_key,
+      "pangkalan": c.pangkalan,
+      "rank": c.rank,
+      "score_100": c.score_100,
+      "vi": c.vi,
+      "breakdown": c.breakdown,
+      "formula_sum": c.formula_sum
+    }) %}
+  {% endfor %}
+  <script>
+    window.SAW_CANDIDATES = {{ saw_js_payload | tojson }};
+  </script>
+  {% endif %}
 {% endblock %}

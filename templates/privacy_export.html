@@ -1,114 +1,125 @@
 {% extends "base.html" %}
-{% block title %}Mode Privasi Global &amp; Ekspor Data — SPK UKM Pramuka{% endblock %}
+{% block title %}Mode Privasi Global &amp; Ekspor .xlsx — SPK UKM Pramuka{% endblock %}
 {% block page_title %}Mode Privasi Pleno Global{% endblock %}
-{% block page_subtitle %}Kontrol privasi ini berlaku di seluruh halaman SPK (Dashboard, Data, Peringkat SAW, Audit, Sensitivitas, dan Plotting) selama sidang pleno.{% endblock %}
+{% block page_subtitle %}Kontrol privasi ini berlaku di seluruh halaman web SPK selama sidang pleno. File ekspor Excel (.xlsx) tetap terbuka (non-anonim) untuk arsip keputusan.{% endblock %}
 
 {% block header_actions %}
-  <button type="button" onclick="showToast('Ekspor Rekapitulasi (.xlsx) via OpenPyXL siap di fase Backend.')"
-          class="bg-[#7C441E] hover:bg-[#633516] text-white rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px] cursor-pointer">
+  <a id="btn-export-open-xlsx" href="{{ url_for('export_open_xlsx') }}"
+     class="bg-[#7C441E] hover:bg-[#633516] text-white rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px] transition-colors">
     <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/bb22e.svg') }}" />
-    <span>Ekspor Excel (.xlsx)</span>
-  </button>
+    <span>Ekspor Excel Terbuka (.xlsx)</span>
+  </a>
 {% endblock %}
 
 {% block content %}
-  <div class="flex flex-col xl:flex-row gap-[18px] items-start">
-    <!-- Left Column: Global Privacy Controls (2 Toggles) -->
-    <form method="POST" action="{{ url_for('privacy_toggle') }}"
-          class="warm-card w-full xl:w-[440px] shrink-0 p-[20px] flex flex-col gap-[16px]">
-      <div class="flex items-center justify-between gap-2">
+  <div class="grid grid-cols-1 xl:grid-cols-2 gap-[16px] items-start">
+    <!-- Left Card: Kontrol Privasi Pleno Lintas Halaman -->
+    <form method="POST" action="{{ url_for('privacy_toggle') }}" class="warm-card p-[20px] flex flex-col gap-[14px]">
+      <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 class="text-[16px] font-semibold text-[#221811]">Kontrol Privasi Lintas Halaman</h2>
-        <span class="inline-flex items-center gap-[6px] px-[10px] py-[4px] rounded-full text-[12px] {{ 'bg-[#7C441E] text-white' if privacy_anon else 'bg-[#F4EDE4] text-[#5E4D40]' }}">
-          <img alt="" class="size-[13px]" src="{{ url_for('static', filename='icons/' + ('b4efe.svg' if privacy_anon else '05a12.svg')) }}" />
-          <span>{{ 'ANONIM AKTIF' if privacy_anon else 'TERBUKA' }}</span>
+        {% if privacy_anon %}
+        <span class="inline-flex items-center gap-[6px] px-[10px] py-[4px] rounded-full bg-[#7C441E] text-white text-[11px] font-bold tracking-[0.04em] uppercase">
+          <img alt="" class="size-[13px]" src="{{ url_for('static', filename='icons/b4efe.svg') }}" />
+          <span>Mode Anonim Pleno AKTIF</span>
         </span>
+        {% else %}
+        <span class="inline-flex items-center gap-[6px] px-[10px] py-[4px] rounded-full bg-[#F4EDE4] border border-[#E8DDD0] text-[#5E4D40] text-[11px] font-bold tracking-[0.04em] uppercase">
+          <img alt="" class="size-[13px]" src="{{ url_for('static', filename='icons/05a12.svg') }}" />
+          <span>TERBUKA</span>
+        </span>
+        {% endif %}
       </div>
 
-      <!-- Toggle 1: Anonymize Names Globally -->
-      <label class="bg-[#FAF6F0] border border-[#E8DDD0] rounded-[12px] px-[14px] py-[12px] flex items-center justify-between gap-3 cursor-pointer">
+      <!-- Toggle 1: Mode Anonim -->
+      <label class="bg-[#FAF6F0] border border-[#E8DDD0] rounded-[12px] px-[16px] py-[14px] flex items-center justify-between gap-4 cursor-pointer hover:border-[#D5C3B0] transition-colors">
         <div>
-          <p class="text-[13px] font-medium text-[#221811]">Mode Anonim (Kode A001–A106)</p>
-          <p class="text-[12px] leading-[17px] text-[#5E4D40]">
-            Menyamarkan nama lengkap calon di semua halaman saat ditampilkan di proyektor sidang pleno agar penilaian tetap objektif.
+          <p class="text-[14px] font-semibold text-[#221811]">Mode Anonim (Kode A001–A106)</p>
+          <p class="text-[12px] leading-[17px] text-[#5E4D40] mt-0.5">
+            Menyamarkan nama lengkap calon di semua halaman web saat ditampilkan di proyektor sidang pleno agar penilaian tetap objektif.
           </p>
         </div>
-        <input type="checkbox" name="privacy_anon" id="toggle-anon"
-               {{ 'checked' if privacy_anon else '' }}
-               onchange="this.form.submit()" class="sr-only peer" />
-        <div class="w-[44px] h-[24px] rounded-full bg-[#D5C3B0] peer-checked:bg-[#7C441E] p-[3px] flex items-center transition-colors shrink-0">
-          <div class="size-[18px] rounded-full bg-white shadow transform {{ 'translate-x-[20px]' if privacy_anon else 'translate-x-0' }} transition-transform"></div>
+        <div class="relative inline-flex items-center shrink-0">
+          <input type="checkbox" name="privacy_anon" value="on" {{ 'checked' if privacy_anon else '' }} class="sr-only peer" />
+          <div class="w-[46px] h-[26px] rounded-full bg-[#D5C3B0] peer-checked:bg-[#7C441E] transition-colors relative after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:size-[20px] after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-[20px]"></div>
         </div>
       </label>
 
-      <!-- Toggle 2: Hide NPM -->
-      <label class="bg-[#FAF6F0] border border-[#E8DDD0] rounded-[12px] px-[14px] py-[12px] flex items-center justify-between gap-3 cursor-pointer">
+      <!-- Toggle 2: Sembunyikan NPM -->
+      <label class="bg-[#FAF6F0] border border-[#E8DDD0] rounded-[12px] px-[16px] py-[14px] flex items-center justify-between gap-4 cursor-pointer hover:border-[#D5C3B0] transition-colors">
         <div>
-          <p class="text-[13px] font-medium text-[#221811]">Sembunyikan NPM &amp; Identitas Detail</p>
-          <p class="text-[12px] leading-[17px] text-[#5E4D40]">
-            Menyembunyikan NPM pada tabel Data Kandidat sehingga pembahasan hanya mengacu pada kode unik dan skor C1–C5.
+          <p class="text-[14px] font-semibold text-[#221811]">Sembunyikan NPM &amp; Identitas Detail</p>
+          <p class="text-[12px] leading-[17px] text-[#5E4D40] mt-0.5">
+            Menyembunyikan NPM pada tabel Data Kandidat dan Peringkat SAW sehingga pembahasan hanya mengacu pada kode unik dan skor C1–C5.
           </p>
         </div>
-        <input type="checkbox" name="privacy_hide_npm" id="toggle-npm"
-               {{ 'checked' if privacy_hide_npm else '' }}
-               onchange="this.form.submit()" class="sr-only peer" />
-        <div class="w-[44px] h-[24px] rounded-full bg-[#D5C3B0] peer-checked:bg-[#7C441E] p-[3px] flex items-center transition-colors shrink-0">
-          <div class="size-[18px] rounded-full bg-white shadow transform {{ 'translate-x-[20px]' if privacy_hide_npm else 'translate-x-0' }} transition-transform"></div>
+        <div class="relative inline-flex items-center shrink-0">
+          <input type="checkbox" name="privacy_hide_npm" value="on" {{ 'checked' if privacy_hide_npm else '' }} class="sr-only peer" />
+          <div class="w-[46px] h-[26px] rounded-full bg-[#D5C3B0] peer-checked:bg-[#7C441E] transition-colors relative after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:size-[20px] after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-[20px]"></div>
         </div>
       </label>
 
-      <button type="submit"
-              class="w-full bg-[#7C441E] hover:bg-[#633516] text-white rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium cursor-pointer">
+      <!-- Catatan Ekspor Terbuka (Sesuai Kesepakatan Tim No. 6) -->
+      <div class="bg-[#FBF2E8] border border-[#E5C7A8] rounded-[12px] px-[14px] py-[11px] flex items-start gap-[10px]">
+        <img alt="" class="size-[17px] shrink-0 mt-0.5" src="{{ url_for('static', filename='icons/02cac.svg') }}" />
+        <p class="text-[12px] leading-[17px] text-[#5E4D40]">
+          <strong>Rekapitulasi .xlsx Selalu Terbuka:</strong> Tombol <em>Ekspor Excel Terbuka (.xlsx)</em> di pojok kanan atas selalu mencantumkan nama lengkap asli &amp; NPM kandidat tanpa penyamaran, meskipun Mode Anonim web sedang aktif.
+        </p>
+      </div>
+
+      <button type="submit" id="btn-save-privacy"
+              class="w-full bg-[#7C441E] hover:bg-[#633516] text-white rounded-[10px] py-[11px] px-4 text-[13px] font-semibold cursor-pointer transition-colors">
         Terapkan Status Privasi Global
       </button>
     </form>
 
-    <!-- Right Column: Live Global Impact Preview across App Screens -->
-    <section class="flex-1 w-full warm-card p-[22px] flex flex-col gap-[14px]">
+    <!-- Right Card: Live Preview of Web Display + Open Excel Callout -->
+    <section class="warm-card p-[20px] flex flex-col gap-[14px]">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-[16px] font-semibold text-[#221811]">Dampak Tampilan di Seluruh Halaman SPK</h2>
-          <p class="text-[12px] text-[#5E4D40]">
-            Pratinjau langsung cara nama kandidat muncul saat ini di Dashboard, Data Kandidat, Peringkat SAW, Audit Rumus, Sensitivitas, dan Plotting.
+          <p class="text-[12px] text-[#5E4D40] mt-0.5">
+            Pratinjau langsung cara nama kandidat muncul saat ini di Dashboard, Data Kandidat, Peringkat SAW, Audit Rumus, Sensitivitas, dan Shortlist 8 Besar.
           </p>
         </div>
       </div>
 
-      <div class="overflow-x-auto border border-[#E8DDD0] rounded-[10px]">
+      <div class="border border-[#E8DDD0] rounded-[12px] overflow-hidden">
         <table class="w-full text-left border-collapse text-[12px]">
           <thead>
-            <tr class="bg-[#F4EDE4] border-b border-[#E8DDD0] text-[10px] font-bold tracking-[0.06em] text-[#5E4D40] uppercase">
-              <th class="py-[9px] px-[14px]">RANK</th>
+            <tr class="bg-[#F4EDE4] border-b border-[#E8DDD0] text-[10px] font-bold uppercase tracking-[0.06em] text-[#5E4D40]">
+              <th class="py-[9px] px-[12px] w-[58px]">RANK</th>
               <th class="py-[9px] px-[12px]">TAMPILAN NAMA DI SEMUA MENU</th>
               <th class="py-[9px] px-[12px]">SATUAN</th>
-              <th class="py-[9px] px-[14px]">SKOR AKHIR</th>
+              <th class="py-[9px] px-[12px] text-right">SKOR AKHIR</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-[#E8DDD0]">
-            {% for item in top5 %}
+            {% for c in top5 %}
             <tr class="{{ 'bg-[#FAF6F0]' if loop.index is even else 'bg-white' }}">
-              <td class="py-[10px] px-[14px] text-[#221811]">#{{ item.rank }}</td>
-              <td class="py-[10px] px-[12px] font-medium text-[#221811]">
-                {{ ('Kandidat ' + item.code) if privacy_anon else (item.code + ' • ' + item.name) }}
-              </td>
-              <td class="py-[10px] px-[12px] text-[#5E4D40]">{{ item.pangkalan }} ({{ 'Pa' if item.unit_key == 'putra' else 'Pi' }})</td>
-              <td class="py-[10px] px-[14px] font-semibold text-[#7C441E]">{{ item.score_100 }}</td>
+              <td class="py-[10px] px-[12px] font-semibold text-[#5E4D40]">#{{ c.rank }}</td>
+              <td class="py-[10px] px-[12px] font-medium text-[#221811]">{{ c.code }} • {{ c.name }}</td>
+              <td class="py-[10px] px-[12px] text-[#5E4D40]">{{ c.pangkalan }} ({{ 'Pa' if c.unit_key == 'putra' else 'Pi' }})</td>
+              <td class="py-[10px] px-[12px] text-right font-semibold text-[#7C441E]">{{ c.score_100 }}</td>
             </tr>
             {% endfor %}
           </tbody>
         </table>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2.5 pt-1">
-        <a href="{{ url_for('saw_ranking') }}"
-           class="bg-[#FBF2E8] hover:bg-[#FEF3C7] border border-[#E5C7A8] text-[#7C441E] rounded-[10px] px-[14px] py-[8px] text-[13px] font-medium">
-          Cek di Peringkat Kandidat -&gt;
-        </a>
-        {% if current_role == 'tim_formatur' %}
-        <a href="{{ url_for('plotting') }}"
-           class="bg-white hover:bg-[#FAF6F0] border border-[#D5C3B0] text-[#221811] rounded-[10px] px-[14px] py-[8px] text-[13px] font-medium">
-          Cek di Plotting 10/4 -&gt;
-        </a>
-        {% endif %}
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <span class="text-[11px] text-[#5E4D40]">
+          Status Web: <strong>{{ 'Anonim (Proyektor)' if privacy_anon else 'Terbuka di Web & .xlsx' }}</strong> &bull; CR AHP: <strong>{{ ahp.cr_pct }}</strong>
+        </span>
+        <div class="flex flex-wrap items-center gap-[8px]">
+          <a href="{{ url_for('saw_ranking') }}"
+             class="px-[12px] py-[7px] rounded-[9px] bg-[#FBF2E8] hover:bg-[#FEF3C7] border border-[#E5C7A8] text-[#7C441E] text-[12px] font-medium">
+            Cek di Peringkat Kandidat -&gt;
+          </a>
+          <a href="{{ url_for('plotting') }}"
+             class="px-[12px] py-[7px] rounded-[9px] bg-white hover:bg-[#FAF6F0] border border-[#D5C3B0] text-[#221811] text-[12px] font-medium">
+            Cek di Shortlist 8 Besar -&gt;
+          </a>
+        </div>
       </div>
     </section>
   </div>

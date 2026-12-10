@@ -49,7 +49,7 @@
     <aside id="app-sidebar" class="no-print hidden lg:flex lg:w-[248px] lg:min-h-screen lg:sticky lg:top-0 lg:h-screen bg-[#1F140E] flex-col justify-between pt-[18px] pb-[16px] px-[14px] shrink-0 z-30">
       <div class="flex flex-col gap-[14px]">
         <!-- Brand Crest -->
-        <a href="{{ url_for('dashboard') }}" class="flex items-center gap-[10px] pl-[6px] group">
+        <a href="{{ url_for('dashboard' if current_role == 'tim_formatur' else 'data_candidates') }}" class="flex items-center gap-[10px] pl-[6px] group">
           <div class="size-[36px] rounded-[10px] bg-[#7C441E] border border-[#F59E0B] flex items-center justify-center shrink-0">
             <img alt="Emblem Pramuka" class="size-[20px]" src="{{ url_for('static', filename='icons/59b1b.svg') }}" />
           </div>
@@ -62,15 +62,17 @@
         <!-- Group 1: UMUM & DATA -->
         <div class="flex flex-col gap-[4px]">
           <p class="px-[8px] pb-[4px] text-[10px] font-bold tracking-[0.06em] text-[#8C7A6B] uppercase">UMUM &amp; DATA</p>
+          {% if current_role == 'tim_formatur' %}
           <a href="{{ url_for('dashboard') }}"
              class="flex items-center gap-[10px] px-[10px] py-[9px] rounded-[10px] text-[13px] font-medium transition-colors {{ 'bg-[#422E21] border border-[#F59E0B] text-white' if active_nav == 'dashboard' else 'text-[#C8B6A6] hover:bg-[#2E1F16] hover:text-[#FAF6F0]' }}">
             <img alt="" class="size-[17px] shrink-0" src="{{ url_for('static', filename='icons/' + ('896e8.svg' if active_nav == 'dashboard' else '218a9.svg')) }}" />
             <span>Dashboard Ringkasan</span>
           </a>
+          {% endif %}
           <a href="{{ url_for('data_candidates') }}"
              class="flex items-center gap-[10px] px-[10px] py-[9px] rounded-[10px] text-[13px] font-medium transition-colors {{ 'bg-[#422E21] border border-[#F59E0B] text-white' if active_nav == 'data' else 'text-[#C8B6A6] hover:bg-[#2E1F16] hover:text-[#FAF6F0]' }}">
             <img alt="" class="size-[17px] shrink-0" src="{{ url_for('static', filename='icons/' + ('5026c.svg' if active_nav == 'data' else 'a6fff.svg')) }}" />
-            <span>Data &amp; Validasi Excel</span>
+            <span>Data Mentah &amp; Kriteria</span>
           </a>
           <a href="{{ url_for('guide') }}"
              class="flex items-center gap-[10px] px-[10px] py-[9px] rounded-[10px] text-[13px] font-medium transition-colors {{ 'bg-[#422E21] border border-[#F59E0B] text-white' if active_nav == 'guide' else 'text-[#C8B6A6] hover:bg-[#2E1F16] hover:text-[#FAF6F0]' }}">
@@ -79,31 +81,30 @@
           </a>
         </div>
 
-        <!-- Group 2: KEPUTUSAN SPK -->
+        {% if current_role == 'tim_formatur' %}
+        <!-- Group 2: KEPUTUSAN SPK (KHUSUS ROLE 2 TIM FORMATUR / BPH) -->
         <div class="flex flex-col gap-[4px]">
           <p class="px-[8px] pb-[4px] text-[10px] font-bold tracking-[0.06em] text-[#8C7A6B] uppercase">KEPUTUSAN SPK</p>
           <a href="{{ url_for('ahp_priority') }}"
              class="flex items-center gap-[10px] px-[10px] py-[9px] rounded-[10px] text-[13px] font-medium transition-colors {{ 'bg-[#422E21] border border-[#F59E0B] text-white' if active_nav == 'ahp' else 'text-[#C8B6A6] hover:bg-[#2E1F16] hover:text-[#FAF6F0]' }}">
             <img alt="" class="size-[17px] shrink-0" src="{{ url_for('static', filename='icons/' + ('6ebff.svg' if active_nav == 'ahp' else 'fab34.svg')) }}" />
-            <span>Prioritas Kriteria AHP</span>
+            <span>1. Prioritas &amp; Kunci AHP</span>
           </a>
           <a href="{{ url_for('saw_ranking') }}"
              class="flex items-center gap-[10px] px-[10px] py-[9px] rounded-[10px] text-[13px] font-medium transition-colors {{ 'bg-[#422E21] border border-[#F59E0B] text-white' if active_nav == 'saw' else 'text-[#C8B6A6] hover:bg-[#2E1F16] hover:text-[#FAF6F0]' }}">
             <img alt="" class="size-[17px] shrink-0" src="{{ url_for('static', filename='icons/' + ('64138.svg' if active_nav == 'saw' else '4c363.svg')) }}" />
-            <span>Peringkat Kandidat</span>
+            <span>2. Peringkat SAW</span>
           </a>
           <a href="{{ url_for('sensitivity') }}"
              class="flex items-center gap-[10px] px-[10px] py-[9px] rounded-[10px] text-[13px] font-medium transition-colors {{ 'bg-[#422E21] border border-[#F59E0B] text-white' if active_nav == 'sens' else 'text-[#C8B6A6] hover:bg-[#2E1F16] hover:text-[#FAF6F0]' }}">
             <img alt="" class="size-[17px] shrink-0" src="{{ url_for('static', filename='icons/' + ('2a2ff.svg' if active_nav == 'sens' else '9486b.svg')) }}" />
             <span>Uji Sensitivitas</span>
           </a>
-          {% if current_role == 'tim_formatur' %}
           <a href="{{ url_for('plotting') }}"
              class="flex items-center gap-[10px] px-[10px] py-[9px] rounded-[10px] text-[13px] font-medium transition-colors {{ 'bg-[#422E21] border border-[#F59E0B] text-white' if active_nav == 'plot' else 'text-[#C8B6A6] hover:bg-[#2E1F16] hover:text-[#FAF6F0]' }}">
             <img alt="" class="size-[17px] shrink-0" src="{{ url_for('static', filename='icons/' + ('9cc89.svg' if active_nav == 'plot' else '88785.svg')) }}" />
-            <span>Plotting 10/4 Pa &amp; Pi</span>
+            <span>Shortlist 8 Besar Final</span>
           </a>
-          {% endif %}
         </div>
 
         <!-- Group 3: TRANSPARANSI & AUDIT -->
@@ -120,6 +121,7 @@
             <span>Mode Privasi Global</span>
           </a>
         </div>
+        {% endif %}
       </div>
 
       <!-- Bottom Active Role Card + Quick RBAC Switcher + Proper Logout Button -->
