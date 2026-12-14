@@ -1033,7 +1033,7 @@ def register_routes(flask_app: Flask):
 def create_app(test_config=None) -> Flask:
     flask_app = Flask(__name__)
     flask_app.config.update(
-        SECRET_KEY=os.environ.get("FLASK_SECRET_KEY", "spk-pramuka-upnvjt-dev-2026"),
+        SECRET_KEY=os.environ.get("FLASK_SECRET_KEY", "349cefc63a8fbd58d004d895b434469e8e9402e4d26131b6175f90a49ee45425"),
         SQLALCHEMY_DATABASE_URI=os.environ.get("DATABASE_URL", f"sqlite:///{DEFAULT_DB_PATH}"),
         SQLALCHEMY_TRACK_MODIFICATIONS=False,
     )
