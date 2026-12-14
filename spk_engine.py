@@ -30,6 +30,84 @@ CRITERIA_FULL_NAMES = [
     "C5 Pemenuhan SKU",
 ]
 
+# Skala dropdown Saaty 1-9 beserta kebalikan resiprokal (segitiga atas matriks 5x5)
+SAATY_DROPDOWN_OPTIONS = [
+    {"token": "1/9", "value": 1.0 / 9.0, "label": "1/9"},
+    {"token": "1/8", "value": 1.0 / 8.0, "label": "1/8"},
+    {"token": "1/7", "value": 1.0 / 7.0, "label": "1/7"},
+    {"token": "1/6", "value": 1.0 / 6.0, "label": "1/6"},
+    {"token": "1/5", "value": 1.0 / 5.0, "label": "1/5"},
+    {"token": "1/4", "value": 1.0 / 4.0, "label": "1/4"},
+    {"token": "1/3", "value": 1.0 / 3.0, "label": "1/3"},
+    {"token": "1/2", "value": 1.0 / 2.0, "label": "1/2"},
+    {"token": "1", "value": 1.0, "label": "1: Sama penting"},
+    {"token": "2", "value": 2.0, "label": "2: Mendekati sedikit lebih penting"},
+    {"token": "3", "value": 3.0, "label": "3: Sedikit lebih penting"},
+    {"token": "4", "value": 4.0, "label": "4: Mendekati lebih penting"},
+    {"token": "5", "value": 5.0, "label": "5: Lebih penting"},
+    {"token": "6", "value": 6.0, "label": "6: Mendekati sangat lebih penting"},
+    {"token": "7", "value": 7.0, "label": "7: Sangat lebih penting"},
+    {"token": "8", "value": 8.0, "label": "8: Mendekati mutlak lebih penting"},
+    {"token": "9", "value": 9.0, "label": "9: Mutlak lebih penting"},
+]
+
+_SAATY_TOKEN_TO_VALUE = {opt["token"]: opt["value"] for opt in SAATY_DROPDOWN_OPTIONS}
+MATRIX_UPPER_KEYS = [f"m_{r}_{c}" for r in range(1, 6) for c in range(r + 1, 6)]
+
+
+def format_saaty_token(val: float) -> str:
+    """Konversi nilai numerik rasio menjadi token pecahan Saaty terdekat (mis. 0.333 -> '1/3')."""
+    try:
+        num = float(val)
+    except (TypeError, ValueError):
+        return "1"
+    if num <= 0:
+        return "1"
+    best = min(SAATY_DROPDOWN_OPTIONS, key=lambda opt: abs(opt["value"] - num))
+    if abs(best["value"] - num) <= 0.03:
+        return best["token"]
+    return f"{num:.2f}".rstrip("0").rstrip(".").replace(".", ",")
+
+
+def parse_saaty_token(raw_val):
+    """Validasi input token dropdown Saaty ('1/9'..'1/2', '1'..'9') atau angka float valid."""
+    text = str(raw_val or "").strip().replace(",", ".")
+    if not text:
+        return None, "Nilai perbandingan tidak boleh kosong."
+    if text in _SAATY_TOKEN_TO_VALUE:
+        return _SAATY_TOKEN_TO_VALUE[text], None
+    if "/" in text:
+        parts = text.split("/", 1)
+        try:
+            num, den = float(parts[0]), float(parts[1])
+            if den == 0:
+                return None, f"Pecahan tidak valid: {raw_val}."
+            val = num / den
+        except ValueError:
+            return None, f"Nilai perbandingan tidak valid: {raw_val}."
+    else:
+        try:
+            val = float(text)
+        except ValueError:
+            return None, f"Nilai perbandingan tidak valid: {raw_val}."
+    if not (1.0 / 9.0 - 1e-6 <= val <= 9.0 + 1e-6):
+        return None, f"Nilai perbandingan harus berada dalam rentang skala Saaty 1/9 s.d. 9 (diterima: {raw_val})."
+    return max(1.0 / 9.0, min(9.0, val)), None
+
+
+def build_pairwise_from_matrix_form(form):
+    """Bangun matriks Saaty 5x5 resiprokal dari 10 dropdown segitiga atas (m_1_2 .. m_4_5)."""
+    mat = [[1.0 if r == c else 0.0 for c in range(5)] for r in range(5)]
+    for r in range(1, 6):
+        for c in range(r + 1, 6):
+            key = f"m_{r}_{c}"
+            val, err = parse_saaty_token(form.get(key))
+            if err:
+                return None, f"Sel C{r}/C{c}: {err}"
+            mat[r - 1][c - 1] = val
+            mat[c - 1][r - 1] = 1.0 / val
+    return mat, None
+
 
 def convert_raw_to_criteria(
     hadir_latihan,

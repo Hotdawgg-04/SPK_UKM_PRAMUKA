@@ -346,9 +346,18 @@ def test_role2_ahp_lock_then_saw_compute_gate_and_audit_excel(client):
     assert b"Bobot AHP Belum Dikunci" in saw_locked_gate.data
     assert b'id="saw-tbody"' not in saw_locked_gate.data
 
-    # Kunci bobot AHP (5 kriteria tetap)
+    # Kunci bobot AHP (5 kriteria tetap via matriks dropdown Saaty 5x5)
     ahp_html = client.get("/ahp").data.decode("utf-8")
     assert "User-Friendly UX" not in ahp_html
+    assert "pramuka-slider" not in ahp_html
+    assert 'type="range"' not in ahp_html
+    assert "Kembalikan Matriks Awal" in ahp_html
+    assert "Klik <button" not in ahp_html
+    assert 'id="ahp-sel-1-2"' in ahp_html
+    assert 'name="m_4_5"' in ahp_html
+    assert ahp_html.count('data-ahp-select="1"') == 10
+    assert "1: Sama penting" in ahp_html
+    assert "2: Mendekati sedikit lebih penting" in ahp_html
     assert "close-x.svg" in ahp_html
     assert client.post("/ahp/lock", follow_redirects=True).status_code == 200
 
@@ -410,6 +419,86 @@ def test_role2_ahp_lock_then_saw_compute_gate_and_audit_excel(client):
     assert client.get("/privacy").status_code == 403
     assert client.post("/privacy/toggle", data={}).status_code == 403
     client.post("/ahp/unlock", follow_redirects=True)
+
+
+def test_ahp_dropdown_matrix_draft_consistency_and_reset(client):
+    # Role 1 diblokir dari /ahp/draft
+    client.post("/login", data={"role": "operator_data"}, follow_redirects=False)
+    assert client.post("/ahp/draft", data={}).status_code == 403
+
+    # Login Role 2 dan buka kunci
+    client.post("/login", data={"role": "tim_formatur"}, follow_redirects=False)
+    client.post("/ahp/unlock", follow_redirects=True)
+
+    # 1. Simpan draf matriks kontradiktif (C1 >> C2 >> C3 tetapi C1 << C3) -> CR > 10%, tolak kunci
+    bad_matrix = {
+        "m_1_2": "9", "m_1_3": "1/9", "m_1_4": "1", "m_1_5": "1",
+        "m_2_3": "9", "m_2_4": "1", "m_2_5": "1",
+        "m_3_4": "1", "m_3_5": "1",
+        "m_4_5": "1",
+    }
+    draft_bad = client.post("/ahp/draft", data=bad_matrix)
+    assert draft_bad.status_code == 200
+    bad_json = draft_bad.get_json()
+    assert bad_json["ok"] is True
+    assert bad_json["is_consistent"] is False
+    assert bad_json["cr"] > 0.10
+
+    lock_bad = client.post("/ahp/lock", data=bad_matrix, follow_redirects=True)
+    assert lock_bad.status_code == 200
+    lock_bad_html = lock_bad.data.decode("utf-8")
+    assert "Tidak Konsisten" in lock_bad_html
+    assert "Status: Belum Dikunci" in lock_bad_html
+    assert "Bobot AHP Belum Dikunci" in client.get("/saw").data.decode("utf-8")
+
+    # 2. Simpan & kunci matriks konsisten prioritas UKM (Proker > SKU > Prestasi > Latihan > Delegasi)
+    good_matrix = {
+        "m_1_2": "1/4", "m_1_3": "2", "m_1_4": "1/2", "m_1_5": "1/3",
+        "m_2_3": "7", "m_2_4": "2", "m_2_5": "2",
+        "m_3_4": "1/4", "m_3_5": "1/5",
+        "m_4_5": "1/2",
+    }
+    draft_good = client.post("/ahp/draft", data=good_matrix)
+    assert draft_good.status_code == 200
+    good_json = draft_good.get_json()
+    assert good_json["ok"] is True and good_json["is_consistent"] is True
+
+    lock_good = client.post("/ahp/lock", data=good_matrix, follow_redirects=True)
+    assert lock_good.status_code == 200
+    lock_good_html = lock_good.data.decode("utf-8")
+    assert "Status: Bobot Terkunci" in lock_good_html
+    assert "Bobot AHP Terkunci" in lock_good_html
+
+    # Saat terkunci, /ahp/draft menolak perubahan (HTTP 409)
+    assert client.post("/ahp/draft", data=good_matrix).status_code == 409
+
+    # Audit Formula tersinkron dengan bobot matriks dropdown (C2 > C5 > C4 > C1 > C3)
+    w_c1, w_c2, w_c3, w_c4, w_c5 = good_json["weights"]
+    assert w_c2 > w_c5 > w_c4 > w_c1 > w_c3
+    audit_html = client.get("/audit").data.decode("utf-8")
+    assert f"{w_c2 * 100:.2f}%" in audit_html
+
+    # 3. Kembalikan Matriks Awal -> kembali ke benchmark Excel C1 = 36,83%, CR = 0,30%
+    reset_res = client.post("/ahp/reset", follow_redirects=True)
+    assert reset_res.status_code == 200
+    reset_html = reset_res.data.decode("utf-8")
+    assert "Status: Belum Dikunci" in reset_html
+    assert "36,83%" in reset_html
+    assert "0,30%" in reset_html
+
+    # 4. Pastikan nilai pecahan lama non-Saaty (mis. 0.4, 2.5, 0.8 dari slider lama) tetap terbaca akurat tanpa jatuh ke 1/9
+    legacy_form = {
+        "m_1_2": "0.2", "m_1_3": "2", "m_1_4": "0.5", "m_1_5": "0.4",
+        "m_2_3": "9", "m_2_4": "2.5", "m_2_5": "2",
+        "m_3_4": "0.25", "m_3_5": "0.2",
+        "m_4_5": "0.8",
+    }
+    assert client.post("/ahp/draft", data=legacy_form).status_code == 200
+    legacy_html = client.get("/ahp").data.decode("utf-8")
+    assert ">0,4 (lama)</option>" in legacy_html
+    assert ">2,5 (lama)</option>" in legacy_html
+    assert ">0,8 (lama)</option>" in legacy_html
+    assert 'value="1/9" selected' not in legacy_html
 
 
 def test_role1_semi_admin_privacy_masks_role1_and_role2_while_xlsx_stays_open(client):

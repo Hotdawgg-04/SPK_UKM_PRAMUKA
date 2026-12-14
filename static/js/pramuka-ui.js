@@ -310,68 +310,193 @@ function markDataVerified() {
 }
 
 // =====================================================================
-// SCREEN PRIORITAS AHP (5 KRITERIA TETAP + LOCK GATE)
+// SCREEN PRIORITAS AHP (MATRIKS SAATY 5x5 DROPDOWN + AUTO-DRAFT + LOCK GATE)
 // =====================================================================
-function updateFriendlyAhpSlider(el) {
-  if (!el) return;
-  const val = Number(el.value);
-  const pct = Math.round((val / 16) * 100);
-  el.style.setProperty('--fill-pct', `${pct}%`);
-
-  const id = el.getAttribute('data-slider-id');
-  const rightShort = el.getAttribute('data-right-short') || 'Kanan';
-  const badge = document.getElementById(`badge-${id}`);
-
-  if (badge) {
-    if (val === 8) {
-      badge.textContent = 'Seimbang (Sama Penting 1:1)';
-    } else if (val < 8) {
-      const mult = 9 - val;
-      const shortWord = id && id.includes('c1') ? 'Latihan' : 'Proker';
-      badge.textContent = `${shortWord} ${mult}× Lebih Penting`;
-    } else {
-      const mult = val - 7;
-      badge.textContent = `${rightShort} ${mult}× Lebih Penting`;
-    }
+function parseSaatyTokenJs(tok) {
+  const s = String(tok || '1').trim();
+  if (s.includes('/')) {
+    const [num, den] = s.split('/', 2).map(Number);
+    return den ? num / den : 1;
   }
-
-  const sC1C2 = document.querySelector('[data-slider-id="pair_c1_c2"]');
-  const sC1C3 = document.querySelector('[data-slider-id="pair_c1_c3"]');
-  const sC1C4 = document.querySelector('[data-slider-id="pair_c1_c4"]');
-  const sC2C5 = document.querySelector('[data-slider-id="pair_c2_c5"]');
-  if (sC1C2 && sC1C3 && sC1C4 && sC2C5) {
-    const defaultCheck =
-      Number(sC1C2.value) === 7 &&
-      Number(sC1C3.value) === 6 &&
-      Number(sC1C4.value) === 6 &&
-      Number(sC2C5.value) === 8;
-
-    if (defaultCheck) {
-      updateWeightPctLabels([36.83, 20.64, 10.94, 10.94, 20.64]);
-    } else {
-      const ratio = (pos) => (pos === 8 ? 1 : pos < 8 ? 9 - pos : 1 / (pos - 7));
-      const c1Boost = (ratio(Number(sC1C2.value)) + ratio(Number(sC1C3.value)) + ratio(Number(sC1C4.value))) / 3;
-      const c5Ratio = 1 / ratio(Number(sC2C5.value));
-      const raw = [
-        2.0 * c1Boost,
-        1.5,
-        1.5 / Math.max(0.25, ratio(Number(sC1C3.value))),
-        1.5 / Math.max(0.25, ratio(Number(sC1C4.value))),
-        1.5 * Math.min(3, Math.max(0.3, c5Ratio)),
-      ];
-      const total = raw.reduce((a, b) => a + b, 0);
-      const pcts = raw.map((x) => (x / total) * 100);
-      updateWeightPctLabels(pcts);
-    }
-  }
+  const n = Number(s);
+  return Number.isFinite(n) && n > 0 ? n : 1;
 }
 
-function updateWeightPctLabels(arr) {
-  const codes = ['C1', 'C2', 'C3', 'C4', 'C5'];
-  codes.forEach((c, idx) => {
-    const node = document.getElementById(`weight-pct-${c}`);
-    if (node) node.textContent = `${arr[idx].toFixed(2).replace('.', ',')}%`;
+function reciprocalSaatyToken(tok) {
+  const s = String(tok || '1').trim();
+  if (s === '1') return '1';
+  if (/^1\/[1-9]$/.test(s)) return s.slice(2);
+  if (/^[2-9]$/.test(s)) return `1/${s}`;
+  const num = parseSaatyTokenJs(s.replace(',', '.'));
+  if (!num || num <= 0) return '1';
+  const inv = 1 / num;
+  if (Math.abs(inv - Math.round(inv)) < 1e-3 && inv >= 1 && inv <= 9) {
+    return String(Math.round(inv));
+  }
+  const den = Math.round(num);
+  if (Math.abs(num - den) < 1e-3 && den >= 2 && den <= 9) {
+    return `1/${den}`;
+  }
+  return inv.toFixed(2).replace(/\.?0+$/, '').replace('.', ',');
+}
+
+function _fmtComma(val, digits) {
+  return Number(val).toFixed(digits).replace('.', ',');
+}
+
+function computeAhpMatrixJs(mat) {
+  const n = 5;
+  const colTotals = Array.from({ length: n }, (_, c) =>
+    mat.reduce((sum, row) => sum + row[c], 0)
+  );
+  const norm = mat.map((row) => row.map((v, c) => v / colTotals[c]));
+  const weights = norm.map((row) => row.reduce((sum, v) => sum + v, 0) / n);
+  const weightedSums = mat.map((row) => row.reduce((sum, v, c) => sum + v * weights[c], 0));
+  const cv = weightedSums.map((ws, r) => ws / weights[r]);
+  const lambdaMax = cv.reduce((sum, v) => sum + v, 0) / n;
+  const ci = (lambdaMax - n) / (n - 1);
+  const cr = ci / 1.12;
+  return { norm, weights, lambdaMax, ci, cr, isConsistent: cr <= 0.10 };
+}
+
+function _saveAhpDraftDebounced(form) {
+  const draftUrl = form.getAttribute('data-draft-url');
+  const statusEl = document.getElementById('ahp-autosave-status');
+  if (!draftUrl || form.getAttribute('data-locked') === '1') return;
+  if (statusEl) statusEl.textContent = 'Menyimpan draf perubahan...';
+
+  clearTimeout(window.__ahpDraftTimer);
+  window.__ahpDraftTimer = setTimeout(() => {
+    const fd = new FormData(form);
+    fetch(draftUrl, {
+      method: 'POST',
+      body: fd,
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+    })
+      .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
+      .then(({ ok, data }) => {
+        if (!statusEl) return;
+        if (ok && data.ok) {
+          statusEl.textContent = data.is_consistent
+            ? 'Draf tersimpan otomatis. Siap dikunci.'
+            : `Draf tersimpan (CR ${data.cr_pct} > 10%, perlu revisi).`;
+        } else {
+          statusEl.textContent = data.error || 'Gagal menyimpan draf otomatis.';
+        }
+      })
+      .catch(() => {
+        if (statusEl) statusEl.textContent = 'Gagal menyimpan draf otomatis.';
+      });
+  }, 250);
+}
+
+function onAhpMatrixChange() {
+  const form = document.getElementById('ahp-matrix-form');
+  if (!form) return;
+
+  const mat = Array.from({ length: 5 }, (_, r) =>
+    Array.from({ length: 5 }, (__, c) => (r === c ? 1 : 0))
+  );
+
+  for (let r = 1; r <= 5; r += 1) {
+    for (let c = r + 1; c <= 5; c += 1) {
+      const sel = document.getElementById(`ahp-sel-${r}-${c}`);
+      if (!sel) continue;
+      const tok = sel.value || '1';
+      const val = parseSaatyTokenJs(tok);
+      mat[r - 1][c - 1] = val;
+      mat[c - 1][r - 1] = 1 / val;
+      const recipEl = document.getElementById(`ahp-recip-${c}-${r}`);
+      if (recipEl) recipEl.textContent = reciprocalSaatyToken(tok);
+    }
+  }
+
+  const res = computeAhpMatrixJs(mat);
+  const maxW = Math.max(...res.weights, 1e-9);
+  const crPctStr = `${_fmtComma(res.cr * 100, 2)}%`;
+  const crStr = _fmtComma(res.cr, 4);
+  const ciStr = _fmtComma(res.ci, 4);
+  const lambdaStr = _fmtComma(res.lambdaMax, 4);
+
+  // Perbarui kartu bobot C1-C5 & bar proporsi
+  ['C1', 'C2', 'C3', 'C4', 'C5'].forEach((code, idx) => {
+    const w = res.weights[idx];
+    const pctEl = document.getElementById(`weight-pct-${code}`);
+    const decEl = document.getElementById(`weight-dec-${code}`);
+    const barEl = document.getElementById(`weight-bar-${code}`);
+    if (pctEl) pctEl.textContent = `${_fmtComma(w * 100, 2)}%`;
+    if (decEl) decEl.textContent = `w = ${_fmtComma(w, 4)}`;
+    if (barEl) barEl.style.width = `${Math.max(4, Math.round((w / maxW) * 100))}%`;
   });
+
+  // Perbarui ringkasan Audit Excel card
+  const audLam = document.getElementById('audit-lambda-str');
+  const audCi = document.getElementById('audit-ci-str');
+  const audCr = document.getElementById('audit-cr-str');
+  if (audLam) audLam.textContent = lambdaStr;
+  if (audCi) audCi.textContent = ciStr;
+  if (audCr) audCr.textContent = crStr;
+
+  // Perbarui status konsistensi & tombol Kunci Bobot AHP
+  const vCard = document.getElementById('ahp-validity-card');
+  const vIcon = document.getElementById('ahp-validity-icon');
+  const vTitle = document.getElementById('ahp-validity-title');
+  const vDesc = document.getElementById('ahp-validity-desc');
+  const lockBtn = document.getElementById('btn-ahp-lock');
+
+  if (vCard && vTitle && vDesc) {
+    if (res.isConsistent) {
+      vCard.className = 'rounded-[14px] p-[18px] border flex flex-col gap-[8px] transition-colors bg-[#DCFCE7] border-[#86EFAC]';
+      if (vIcon) vIcon.src = '/static/icons/6853e.svg';
+      vTitle.className = 'text-[16px] font-semibold text-[#166534]';
+      vTitle.textContent = `Rasio Konsistensi Sah (CR ${crPctStr})`;
+      vDesc.className = 'text-[12px] leading-[18px] text-[#166534]';
+      vDesc.innerHTML = 'Penilaian perbandingan bebas kontradiksi (&le; 10%). Klik <strong>Kunci Bobot AHP</strong> di atas untuk mengunci bobot sebelum menghitung SAW.';
+    } else {
+      vCard.className = 'rounded-[14px] p-[18px] border flex flex-col gap-[8px] transition-colors bg-[#FEE2E2] border-[#FCA5A5]';
+      if (vIcon) vIcon.src = '/static/icons/4d1c7.svg';
+      vTitle.className = 'text-[16px] font-semibold text-[#991B1B]';
+      vTitle.textContent = `Tidak Konsisten (CR ${crPctStr} > 10%)`;
+      vDesc.className = 'text-[12px] leading-[18px] text-[#991B1B]';
+      vDesc.innerHTML = 'Terdapat kontradiksi logis antar pasangan kriteria (CR melebihi 10%). Sesuaikan kembali pilihan dropdown agar tombol <strong>Kunci Bobot AHP</strong> aktif.';
+    }
+  }
+
+  if (lockBtn) {
+    lockBtn.disabled = !res.isConsistent;
+    lockBtn.className = res.isConsistent
+      ? 'rounded-[10px] px-[16px] py-[9px] text-[13px] font-medium flex items-center gap-[8px] transition-colors bg-[#7C441E] hover:bg-[#633516] text-white cursor-pointer'
+      : 'rounded-[10px] px-[16px] py-[9px] text-[13px] font-medium flex items-center gap-[8px] transition-colors bg-[#D5C3B0] text-[#5E4D40] cursor-not-allowed';
+  }
+
+  // Perbarui isi Modal Breakdown AHP secara langsung
+  for (let r = 0; r < 5; r += 1) {
+    for (let c = 0; c < 5; c += 1) {
+      const cell = document.getElementById(`modal-norm-${r + 1}-${c + 1}`);
+      if (cell) cell.textContent = _fmtComma(res.norm[r][c], 4);
+    }
+    const wCell = document.getElementById(`modal-weight-${r + 1}`);
+    if (wCell) wCell.textContent = _fmtComma(res.weights[r], 4);
+  }
+  const mLam = document.getElementById('modal-lambda');
+  const mCi = document.getElementById('modal-ci');
+  const mCr = document.getElementById('modal-cr');
+  const mCrBox = document.getElementById('modal-cr-box');
+  const mCrLbl = document.getElementById('modal-cr-label');
+  if (mLam) mLam.textContent = lambdaStr;
+  if (mCi) mCi.textContent = ciStr;
+  if (mCr) {
+    mCr.textContent = `${crStr} (${res.isConsistent ? 'SAH' : 'TIDAK KONSISTEN'})`;
+    mCr.className = `text-[15px] font-bold mt-0.5 font-mono tabular-nums ${res.isConsistent ? 'text-[#166534]' : 'text-[#991B1B]'}`;
+  }
+  if (mCrBox) {
+    mCrBox.className = `rounded-[10px] p-3 border ${res.isConsistent ? 'bg-[#DCFCE7] border-[#86EFAC]' : 'bg-[#FEE2E2] border-[#FCA5A5]'}`;
+  }
+  if (mCrLbl) {
+    mCrLbl.className = `text-[10px] font-bold uppercase ${res.isConsistent ? 'text-[#166534]' : 'text-[#991B1B]'}`;
+  }
+
+  _saveAhpDraftDebounced(form);
 }
 
 function openAhpBreakdownModal() {
@@ -807,16 +932,12 @@ function jumpPaginatorToRow(tbodyId, rowEl) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  // Hydrate dynamic progress bars & AHP sliders (tanpa Jinja di dalam inline style CSS)
+  // Hydrate dynamic progress bars (tanpa Jinja di dalam inline style CSS)
   document.querySelectorAll('[data-bar-width]').forEach((el) => {
     const w = el.getAttribute('data-bar-width');
     const bg = el.getAttribute('data-bar-color');
     if (w) el.style.width = w;
     if (bg) el.style.backgroundColor = bg;
-  });
-  document.querySelectorAll('[data-fill-pct]').forEach((el) => {
-    const pct = el.getAttribute('data-fill-pct');
-    if (pct) el.style.setProperty('--fill-pct', pct);
   });
 
   // Muat payload JSON standar HTML5 (<script type="application/json">)

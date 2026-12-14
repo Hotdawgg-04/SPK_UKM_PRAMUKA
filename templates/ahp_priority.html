@@ -1,15 +1,10 @@
 {% extends "base.html" %}
 {% block title %}1. Prioritas &amp; Kunci Bobot AHP — SPK UKM Pramuka{% endblock %}
 {% block page_title %}Pengaturan &amp; Penguncian Bobot Kriteria (AHP){% endblock %}
-{% block page_subtitle %}5 Kriteria (C1–C5) sudah ditetapkan tetap. Atur perbandingan lalu kunci bobot AHP sebelum
-menghitung peringkat SAW.{% endblock %}
+{% block page_subtitle %}5 Kriteria (C1–C5) sudah ditetapkan tetap. Atur matriks perbandingan berpasangan memakai skala
+Saaty 1–9 lalu kunci bobot AHP sebelum menghitung peringkat SAW.{% endblock %}
 
 {% block header_actions %}
-<button type="button" onclick="openAhpBreakdownModal()"
-  class="bg-[#FEF3C7] hover:bg-[#FDE68A]/70 border border-[#F59E0B] text-[#7C441E] rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px] cursor-pointer">
-  <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/ef0ea.svg') }}" />
-  <span>Breakdown AHP</span>
-</button>
 <a href="{{ url_for('audit_formula') }}"
   class="bg-white hover:bg-[#FAF6F0] border border-[#D5C3B0] text-[#221811] rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px]">
   <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/1764b.svg') }}" />
@@ -25,146 +20,237 @@ menghitung peringkat SAW.{% endblock %}
 {% endblock %}
 
 {% block content %}
+<!-- Sibling forms (avoid nesting <form> inside #ahp-matrix-form) -->
+<form id="ahp-reset-form" method="POST" action="{{ url_for('ahp_reset') }}" class="hidden"></form>
+<form id="ahp-unlock-form" method="POST" action="{{ url_for('ahp_unlock') }}" class="hidden"></form>
+
 <!-- Notice Strip -->
 <div
   class="bg-[#FBF2E8] border border-[#E5C7A8] rounded-[12px] px-[16px] py-[10px] flex items-start sm:items-center gap-[10px]">
   <img alt="" class="size-[18px] shrink-0 mt-0.5 sm:mt-0" src="{{ url_for('static', filename='icons/02cac.svg') }}" />
   <p class="text-[12px] leading-[17px] text-[#5E4D40]">
     Kriteria <strong>C1–C5 sudah dikunci tetap</strong> (tidak dapat ditambah atau dihapus). Tim Formatur hanya
-    menyesuaikan bobot prioritas AHP, lalu menekan <strong>Kunci Bobot AHP</strong> untuk membuka perhitungan SAW.
+    menyesuaikan nilai perbandingan pada segitiga atas matriks, lalu menekan <strong>Kunci Bobot AHP</strong> untuk
+    membuka perhitungan SAW.
   </p>
 </div>
 
-<!-- 2-Column Body -->
-<div class="flex flex-col xl:flex-row gap-[16px] items-start">
-  <!-- Left Form: Pairwise Sliders + Lock Button -->
-  <form method="POST" action="{{ url_for('ahp_lock') }}"
-    class="warm-card flex-1 w-full p-[20px] flex flex-col gap-[14px]">
+<!-- Full-Width Pairwise Comparison Matrix Card -->
+<form id="ahp-matrix-form" method="POST" action="{{ url_for('ahp_lock') }}"
+  data-locked="{{ '1' if ahp_locked else '0' }}" data-draft-url="{{ url_for('ahp_draft_save') }}"
+  class="warm-card w-full p-[20px] flex flex-col gap-[14px]">
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div class="flex flex-col gap-1">
+      <h2 class="text-[16px] font-semibold text-[#221811]">Matriks Perbandingan Berpasangan Kriteria (C1–C5)</h2>
+      <p class="text-[12px] text-[#5E4D40]">
+        Bandingkan tingkat kepentingan kriteria pada <strong>baris</strong> terhadap kriteria pada
+        <strong>kolom</strong> memakai skala Saaty 1–9. Nilai kebalikannya (segitiga bawah) terisi otomatis.
+      </p>
+    </div>
+    <span
+      class="shrink-0 px-[11px] py-[4px] rounded-full {{ 'bg-[#DCFCE7] border border-[#86EFAC] text-[#166534]' if ahp_locked else 'bg-[#F4EDE4] border border-[#E5C7A8] text-[#5E4D40]' }} text-[12px] font-medium">
+      {{ 'Status: Bobot Terkunci' if ahp_locked else 'Status: Belum Dikunci' }}
+    </span>
+  </div>
+
+  <!-- Interactive 5x5 Upper-Triangle Dropdown Matrix -->
+  <div class="border border-[#E8DDD0] rounded-[12px] overflow-hidden bg-white">
+    <div class="overflow-x-auto">
+      <table class="w-full border-collapse text-[12px]">
+        <thead>
+          <tr
+            class="bg-[#F4EDE4] border-b border-[#E8DDD0] text-[11px] font-bold uppercase tracking-[0.04em] text-[#5E4D40]">
+            <th class="py-[10px] px-[12px] text-left w-[124px]">KRITERIA</th>
+            {% for cm in criteria_meta %}
+            <th class="py-[10px] px-[10px] text-center min-w-[164px]">
+              <div class="text-[#7C441E]">{{ cm.code }}</div>
+              <div class="text-[10px] font-medium normal-case tracking-normal text-[#8C7A6B] mt-0.5">
+                {{ criteria_short_names[loop.index0] }}
+              </div>
+            </th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[#E8DDD0]">
+          {% for r_meta in criteria_meta %}
+          {% set r = loop.index %}
+          <tr class="bg-white">
+            <td class="py-[10px] px-[12px] align-middle border-r border-[#E8DDD0] bg-[#FAF6F0]/60">
+              <div class="font-bold text-[#7C441E]">{{ r_meta.code }}</div>
+              <div class="text-[11px] text-[#5E4D40] leading-[14px]">{{ criteria_short_names[loop.index0] }}</div>
+            </td>
+            {% for c_meta in criteria_meta %}
+            {% set c = loop.index %}
+            {% set cur_token = ahp.matrix_tokens[r - 1][c - 1] %}
+            {% if r == c %}
+            <td class="py-[10px] px-[10px] text-center align-middle bg-[#FAF6F0] font-semibold text-[#5E4D40] font-mono">
+              1
+            </td>
+            {% elif r < c %}
+            <td class="py-[8px] px-[8px] align-middle">
+              <select id="ahp-sel-{{ r }}-{{ c }}" name="m_{{ r }}_{{ c }}" data-ahp-select="1"
+                data-row="{{ r }}" data-col="{{ c }}" onchange="onAhpMatrixChange(this)"
+                aria-label="Perbandingan {{ r_meta.code }} terhadap {{ c_meta.code }}"
+                {{ 'disabled' if ahp_locked else '' }}
+                class="w-full rounded-[8px] border border-[#D5C3B0] bg-white px-[10px] py-[7px] text-[12px] text-[#221811] focus:outline-none focus:border-[#7C441E] focus:ring-2 focus:ring-[#F59E0B]/25 transition-colors {{ 'opacity-70 bg-[#FAF6F0] cursor-not-allowed' if ahp_locked else 'cursor-pointer hover:border-[#9A5B2C]' }}">
+                {% if cur_token not in ahp.saaty_token_set %}
+                <option value="{{ '%.6f'|format(ahp.res.pairwise[r - 1][c - 1]) }}" selected>{{ cur_token }} (lama)</option>
+                {% endif %}
+                {% for opt in saaty_options %}
+                <option value="{{ opt.token }}" {{ 'selected' if cur_token == opt.token else '' }}>{{ opt.label }}</option>
+                {% endfor %}
+              </select>
+            </td>
+            {% else %}
+            <td id="ahp-recip-{{ r }}-{{ c }}"
+              class="py-[10px] px-[10px] text-center align-middle font-mono text-[12px] text-[#5E4D40]">
+              {{ cur_token }}
+            </td>
+            {% endif %}
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Matrix Card Action Toolbar -->
+  <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+    <div class="flex flex-wrap items-center gap-2">
+      <button type="submit" form="ahp-reset-form"
+        class="bg-white hover:bg-[#FAF6F0] border border-[#D5C3B0] text-[#221811] rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium cursor-pointer transition-colors">
+        Kembalikan Matriks Awal
+      </button>
+      <button type="button" onclick="openAhpBreakdownModal()"
+        class="bg-[#FEF3C7] hover:bg-[#FDE68A] border border-[#F59E0B] text-[#7C441E] rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px] cursor-pointer transition-colors">
+        <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/ef0ea.svg') }}" />
+        <span>Breakdown AHP</span>
+      </button>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3">
+      <span id="ahp-autosave-status" class="text-[12px] text-[#8C7A6B]">
+        {{ 'Bobot terkunci. Buka kunci untuk mengubah nilai.' if ahp_locked else 'Perubahan langsung dihitung dan disimpan sebagai draf.' }}
+      </span>
+      {% if ahp_locked %}
+      <button type="submit" form="ahp-unlock-form"
+        class="bg-white hover:bg-[#FAF6F0] border border-[#D5C3B0] text-[#7C441E] rounded-[10px] px-[15px] py-[9px] text-[13px] font-medium cursor-pointer transition-colors">
+        Buka Kunci / Revisi
+      </button>
+      {% else %}
+      <button id="btn-ahp-lock" type="submit" {{ 'disabled' if not ahp.res.is_consistent else '' }}
+        class="rounded-[10px] px-[16px] py-[9px] text-[13px] font-medium flex items-center gap-[8px] transition-colors {{ 'bg-[#7C441E] hover:bg-[#633516] text-white cursor-pointer' if ahp.res.is_consistent else 'bg-[#D5C3B0] text-[#5E4D40] cursor-not-allowed' }}">
+        <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/80ac9.svg') }}" />
+        <span>Kunci Bobot AHP</span>
+      </button>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Reading Example Footnote -->
+  <p class="text-[11px] leading-[16px] text-[#8C7A6B] pt-1 border-t border-[#E8DDD0]">
+    Baris = kriteria yang dinilai, kolom = pembanding. Contoh: sel <strong>C1/C2</strong> bernilai <strong>1/2</strong>
+    berarti <strong>C1 setengah lebih penting</strong> daripada <strong>C2</strong> (sebaliknya <strong>C2/C1</strong>
+    otomatis bernilai <strong>2</strong>).
+  </p>
+</form>
+
+<!-- Bottom Balanced Results Grid -->
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-[16px] items-start">
+  <!-- Left: 5 Fixed Criteria Weights with Bars -->
+  <section class="warm-card xl:col-span-7 p-[18px] flex flex-col gap-[12px]">
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <h2 class="text-[16px] font-semibold text-[#221811]">Perbandingan Kepentingan Antar Kriteria (5 Kriteria Tetap)
-      </h2>
-      <span
-        class="px-[10px] py-[4px] rounded-full {{ 'bg-[#DCFCE7] text-[#166534]' if ahp_locked else 'bg-[#F4EDE4] text-[#5E4D40]' }} text-[12px]">
-        {{ 'Status: Bobot Terkunci' if ahp_locked else 'Status: Belum Dikunci' }}
+      <div>
+        <h3 class="text-[16px] font-semibold text-[#221811]">Bobot Prioritas 5 Kriteria (C1–C5)</h3>
+        <p class="text-[12px] text-[#8C7A6B]">Diperbarui otomatis dari rata-rata baris matriks normalisasi (total = 100%).</p>
+      </div>
+      <span class="px-[10px] py-[3px] rounded-full bg-[#F4EDE4] text-[#5E4D40] text-[11px] font-medium">
+        5 Kriteria Tetap
       </span>
     </div>
 
-    <div class="flex flex-col gap-[12px]">
-      {% for sl in sliders %}
-      <div class="bg-[#FAF6F0] border border-[#E8DDD0] rounded-[12px] px-[14px] py-[12px] flex flex-col gap-[10px]">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-[13px] font-medium text-[#7C441E]">{{ sl.left }}</span>
-          <span id="badge-{{ sl.id }}"
-            class="px-[10px] py-[3px] rounded-full bg-[#FEF3C7] border border-[#F59E0B] text-[12px] text-[#9A3412]">
-            {{ sl.badge }}
-          </span>
-          <span class="text-[13px] font-medium text-[#221811]">{{ sl.right }}</span>
+    <div class="flex flex-col gap-[10px]">
+      {% for w in ahp.weight_cards %}
+      <div class="bg-[#FAF6F0] border border-[#E8DDD0] rounded-[10px] px-[12px] py-[10px] flex flex-col gap-[6px]">
+        <div class="flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-[13px] font-medium text-[#221811]">{{ w.code }} • {{ w.name }}</p>
+            <p class="text-[11px] text-[#8C7A6B]">{{ w.scale_short }}</p>
+          </div>
+          <div class="text-right shrink-0">
+            <span id="weight-pct-{{ w.code }}" class="text-[15px] font-semibold text-[#7C441E] tabular-nums">{{ w.pct }}</span>
+            <p id="weight-dec-{{ w.code }}" class="text-[10px] text-[#8C7A6B] font-mono tabular-nums">w = {{ w.weight_str }}</p>
+          </div>
         </div>
-
-        <input type="range" name="{{ sl.id }}" min="0" max="16" value="{{ sl.slider_pos }}" data-slider-id="{{ sl.id }}"
-          data-left-short="{{ sl.left.split('•')[1].strip() }}" data-right-short="{{ sl.right.split('•')[1].strip() }}"
-          oninput="updateFriendlyAhpSlider(this)" data-fill-pct="{{ sl.fill_pct }}%" {{ 'disabled' if ahp_locked
-          else '' }} class="pramuka-slider {{ 'opacity-65 cursor-not-allowed' if ahp_locked else '' }}" />
-
-        <div class="flex items-center justify-between text-[11px] sm:text-[12px] text-[#8C7A6B]">
-          <span>← Lebih Utamakan Kiri (9×)</span>
-          <span class="text-[#5E4D40]">Seimbang (1:1)</span>
-          <span>Lebih Utamakan Kanan (9×) →</span>
+        <div class="w-full h-[6px] rounded-full bg-[#E8DDD0] overflow-hidden">
+          <div id="weight-bar-{{ w.code }}" class="h-full rounded-full transition-all duration-200"
+            data-bar-width="{{ w.bar_pct }}%" data-bar-color="{{ w.bar_color }}"></div>
         </div>
       </div>
       {% endfor %}
     </div>
+  </section>
 
-    <!-- Lock / Unlock Controls -->
-    <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
-      <p class="text-[12px] text-[#5E4D40]">
-        Klik <button type="button" onclick="openAhpBreakdownModal()"
-          class="text-[#7C441E] font-medium underline cursor-pointer">Breakdown AHP</button> untuk mengecek matriks 5×5
-        &amp; nilai Eigenvektor.
-      </p>
-      <div class="flex flex-wrap items-center gap-2">
-        {% if not ahp_locked %}
-        <button type="submit"
-          class="bg-[#7C441E] hover:bg-[#633516] text-white rounded-[10px] px-[16px] py-[9px] text-[13px] font-medium flex items-center gap-[8px] cursor-pointer">
-          <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/80ac9.svg') }}" />
-          <span>Kunci Bobot AHP</span>
-        </button>
-        {% endif %}
-      </div>
-    </div>
-  </form>
-
-  <!-- Right Column -->
-  <aside class="w-full xl:w-[436px] shrink-0 flex flex-col gap-[14px]">
-    <!-- Unlock / Reset Bar if locked -->
+  <!-- Right: Consistency Card + Audit Summary Card -->
+  <aside class="xl:col-span-5 flex flex-col gap-[14px]">
     {% if ahp_locked %}
     <div class="bg-[#DCFCE7] border border-[#86EFAC] rounded-[14px] p-[18px] flex flex-col gap-[10px]">
       <div class="flex items-center gap-[10px]">
         <img alt="" class="size-[22px] shrink-0" src="{{ url_for('static', filename='icons/6853e.svg') }}" />
         <h3 class="text-[16px] font-semibold text-[#166534]">Bobot AHP Terkunci &amp; Sah</h3>
       </div>
-      <p class="text-[12px] leading-[17px] text-[#166534]">
-        Konsistensi tercatat <strong>CR = {{ ahp.cr_pct }}</strong> (≤ 10%). Anda sekarang dapat menekan tombol Hitung
-        SAW di halaman Peringkat SAW.
+      <p class="text-[12px] leading-[18px] text-[#166534]">
+        Konsistensi tercatat <strong>CR = {{ ahp.cr_pct }}</strong> (&le; 10%). Anda sekarang dapat menjalankan
+        perhitungan SAW di halaman Peringkat SAW.
       </p>
-      <div class="flex flex-wrap gap-2 pt-1">
+      <div class="pt-1">
         <a href="{{ url_for('saw_ranking') }}"
-          class="bg-[#166534] hover:bg-[#14532D] text-white rounded-[9px] px-3.5 py-2 text-[12px] font-medium">
-          Buka Menu Peringkat SAW -&gt;
+          class="inline-flex items-center gap-2 bg-[#166534] hover:bg-[#14532D] text-white rounded-[9px] px-4 py-2 text-[12px] font-medium transition-colors">
+          <span>Buka Menu Peringkat SAW -&gt;</span>
         </a>
-        <form method="POST" action="{{ url_for('ahp_unlock') }}">
-          <button type="submit"
-            class="bg-white hover:bg-[#FAF6F0] border border-[#86EFAC] text-[#166534] rounded-[9px] px-3 py-2 text-[12px] font-medium cursor-pointer">
-            Buka Kunci / Revisi
-          </button>
-        </form>
       </div>
     </div>
     {% else %}
     <div id="ahp-validity-card"
-      class="bg-[#DCFCE7] border border-[#86EFAC] rounded-[14px] p-[18px] flex flex-col gap-[8px]">
+      class="rounded-[14px] p-[18px] border flex flex-col gap-[8px] transition-colors {{ 'bg-[#DCFCE7] border-[#86EFAC]' if ahp.res.is_consistent else 'bg-[#FEE2E2] border-[#FCA5A5]' }}">
       <div class="flex items-center gap-[10px]">
-        <img alt="" class="size-[22px] shrink-0" src="{{ url_for('static', filename='icons/6853e.svg') }}" />
-        <h3 class="text-[16px] font-semibold text-[#166534]">Rasio Konsistensi Sah (CR {{ ahp.cr_pct }})</h3>
+        <img id="ahp-validity-icon" alt="" class="size-[22px] shrink-0"
+          src="{{ url_for('static', filename='icons/6853e.svg' if ahp.res.is_consistent else 'icons/4d1c7.svg') }}" />
+        <h3 id="ahp-validity-title"
+          class="text-[16px] font-semibold {{ 'text-[#166534]' if ahp.res.is_consistent else 'text-[#991B1B]' }}">
+          {% if ahp.res.is_consistent %}
+          Rasio Konsistensi Sah (CR {{ ahp.cr_pct }})
+          {% else %}
+          Tidak Konsisten (CR {{ ahp.cr_pct }} &gt; 10%)
+          {% endif %}
+        </h3>
       </div>
-      <p class="text-[12px] leading-[17px] text-[#166534]">
-        Penilaian perbandingan bebas kontradiksi (≤ 10%). Klik <strong>Kunci Bobot AHP</strong> di sebelah kiri untuk
+      <p id="ahp-validity-desc"
+        class="text-[12px] leading-[18px] {{ 'text-[#166534]' if ahp.res.is_consistent else 'text-[#991B1B]' }}">
+        {% if ahp.res.is_consistent %}
+        Penilaian perbandingan bebas kontradiksi (&le; 10%). Klik <strong>Kunci Bobot AHP</strong> di atas untuk
         mengunci bobot sebelum menghitung SAW.
+        {% else %}
+        Terdapat kontradiksi logis antar pasangan kriteria (CR melebihi 10%). Sesuaikan kembali pilihan dropdown agar
+        tombol <strong>Kunci Bobot AHP</strong> aktif.
+        {% endif %}
       </p>
     </div>
     {% endif %}
 
-    <!-- 5 Fixed Criteria Percentages -->
-    <div class="warm-card p-[18px] flex flex-col gap-[10px]">
-      <div class="flex items-center justify-between">
-        <h3 class="text-[16px] font-semibold text-[#221811]">Bobot 5 Kriteria Tetap (C1–C5)</h3>
-        <form method="POST" action="{{ url_for('ahp_reset') }}">
-          <button type="submit" class="text-[11px] text-[#7C441E] hover:underline cursor-pointer">Reset Acuan
-            Excel</button>
-        </form>
-      </div>
-      <div class="flex flex-col gap-[8px]">
-        {% for w in ahp.weight_cards_sorted %}
-        <div class="bg-[#FAF6F0] rounded-[10px] px-[12px] py-[8px] flex items-center justify-between">
-          <div>
-            <p class="text-[13px] font-medium text-[#221811]">{{ w.code }} • {{ w.name }}</p>
-            <p class="text-[12px] text-[#8C7A6B]">{{ w.scale_short }}</p>
-          </div>
-          <span id="weight-pct-{{ w.code }}" class="text-[16px] font-semibold text-[#7C441E]">{{ w.pct }}</span>
-        </div>
-        {% endfor %}
-      </div>
-    </div>
-
-    <div class="bg-[#1F140E] border border-[#422E21] rounded-[14px] px-[16px] py-[14px] flex flex-col gap-[10px]">
+    <div class="bg-[#1F140E] border border-[#422E21] rounded-[14px] px-[18px] py-[16px] flex flex-col gap-[12px]">
       <p class="text-[10px] font-bold tracking-[0.06em] text-[#F59E0B] uppercase">AUDIT TAHAPAN EXCEL (PERHITUNGAN AHP)
       </p>
-      <p class="text-[12px] leading-[17px] text-[#FAF6F0]">
-        Seluruh tabel perbandingan, normalisasi, Weighted Sum, λ_maks ({{ ahp.lambda_str }}), CI ({{ ahp.ci_str }}), dan
-        CR ({{ ahp.cr_str }}) tersedia di Menu Audit.
+      <p class="text-[12px] leading-[18px] text-[#FAF6F0]">
+        Seluruh tabel perbandingan, normalisasi, Weighted Sum, &lambda;_maks
+        (<span id="audit-lambda-str" class="font-mono font-semibold">{{ ahp.lambda_str }}</span>), CI
+        (<span id="audit-ci-str" class="font-mono font-semibold">{{ ahp.ci_str }}</span>), dan CR
+        (<span id="audit-cr-str" class="font-mono font-semibold">{{ ahp.cr_str }}</span>) tersedia lengkap di Menu
+        Audit.
       </p>
       <a href="{{ url_for('audit_formula') }}"
-        class="bg-[#FEF3C7] hover:bg-[#FDE68A] border border-[#F59E0B] text-[#7C441E] rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center justify-center gap-[8px]">
+        class="bg-[#FEF3C7] hover:bg-[#FDE68A] border border-[#F59E0B] text-[#7C441E] rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center justify-center gap-[8px] transition-colors">
         <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/ef0ea.svg') }}" />
         <span>Buka Menu Audit Rumus AHP–SAW -&gt;</span>
       </a>
@@ -172,7 +258,7 @@ menghitung peringkat SAW.{% endblock %}
   </aside>
 </div>
 
-<!-- On-Demand Breakdown Modal with X icon -->
+<!-- On-Demand Breakdown Modal with X icon (auto-synced via JS) -->
 <div id="ahp-breakdown-modal"
   class="hidden fixed inset-0 z-50 bg-[#1F140E]/60 backdrop-blur-[2px] flex items-center justify-center p-4">
   <div class="warm-card w-full max-w-[780px] overflow-hidden drawer-elevated">
@@ -180,7 +266,7 @@ menghitung peringkat SAW.{% endblock %}
       <div>
         <span class="text-[10px] font-bold tracking-[0.06em] text-[#F59E0B] uppercase">BREAKDOWN MATRIKS &amp;
           EIGENVEKTOR AHP</span>
-        <h3 class="text-[16px] font-semibold mt-0.5">Pembuktian Matematis Pembobotan Kriteria (5×5)</h3>
+        <h3 class="text-[16px] font-semibold mt-0.5">Pembuktian Matematis Pembobotan Kriteria (5&times;5)</h3>
       </div>
       <button type="button" onclick="closeAhpBreakdownModal()" aria-label="Tutup popup"
         class="size-[32px] rounded-[8px] bg-[#2E1F16] hover:bg-[#422E21] border border-[#5E4D40] flex items-center justify-center cursor-pointer transition-colors">
@@ -208,9 +294,13 @@ menghitung peringkat SAW.{% endblock %}
             <tr class="{{ 'bg-[#FAF6F0]' if loop.index is even else '' }}">
               <td class="py-2 px-3 font-medium">{{ wcard.code }} • {{ wcard.name }}</td>
               {% for cell in ahp.res.norm_matrix[r_idx] %}
-              <td class="py-2 px-3">{{ "%.4f"|format(cell)|replace('.', ',') }}</td>
+              <td id="modal-norm-{{ r_idx + 1 }}-{{ loop.index }}" class="py-2 px-3 font-mono tabular-nums">
+                {{ "%.4f"|format(cell)|replace('.', ',') }}
+              </td>
               {% endfor %}
-              <td class="py-2 px-3 font-semibold text-[#7C441E]">{{ wcard.weight_str }}</td>
+              <td id="modal-weight-{{ r_idx + 1 }}" class="py-2 px-3 font-semibold font-mono text-[#7C441E] tabular-nums">
+                {{ wcard.weight_str }}
+              </td>
             </tr>
             {% endfor %}
           </tbody>
@@ -218,20 +308,27 @@ menghitung peringkat SAW.{% endblock %}
       </div>
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-[12px]">
         <div class="bg-[#FAF6F0] border border-[#E8DDD0] rounded-[10px] p-3">
-          <p class="text-[10px] font-bold text-[#7C441E] uppercase">λ_maks</p>
-          <p class="text-[15px] font-bold text-[#221811] mt-0.5">{{ ahp.lambda_str }}</p>
+          <p class="text-[10px] font-bold text-[#7C441E] uppercase">&lambda;_maks</p>
+          <p id="modal-lambda" class="text-[15px] font-bold text-[#221811] mt-0.5 font-mono tabular-nums">{{ ahp.lambda_str }}</p>
         </div>
         <div class="bg-[#FAF6F0] border border-[#E8DDD0] rounded-[10px] p-3">
           <p class="text-[10px] font-bold text-[#7C441E] uppercase">CI</p>
-          <p class="text-[15px] font-bold text-[#221811] mt-0.5">{{ ahp.ci_str }}</p>
+          <p id="modal-ci" class="text-[15px] font-bold text-[#221811] mt-0.5 font-mono tabular-nums">{{ ahp.ci_str }}</p>
         </div>
         <div class="bg-[#FAF6F0] border border-[#E8DDD0] rounded-[10px] p-3">
           <p class="text-[10px] font-bold text-[#7C441E] uppercase">RI (n = 5)</p>
-          <p class="text-[15px] font-bold text-[#221811] mt-0.5">{{ ahp.ri_str }}</p>
+          <p class="text-[15px] font-bold text-[#221811] mt-0.5 font-mono tabular-nums">{{ ahp.ri_str }}</p>
         </div>
-        <div class="bg-[#DCFCE7] border border-[#86EFAC] rounded-[10px] p-3">
-          <p class="text-[10px] font-bold text-[#166534] uppercase">CR ≤ 0,10</p>
-          <p class="text-[15px] font-bold text-[#166534] mt-0.5">{{ ahp.cr_str }} (SAH)</p>
+        <div id="modal-cr-box"
+          class="rounded-[10px] p-3 border {{ 'bg-[#DCFCE7] border-[#86EFAC]' if ahp.res.is_consistent else 'bg-[#FEE2E2] border-[#FCA5A5]' }}">
+          <p id="modal-cr-label"
+            class="text-[10px] font-bold uppercase {{ 'text-[#166534]' if ahp.res.is_consistent else 'text-[#991B1B]' }}">
+            CR &le; 0,10
+          </p>
+          <p id="modal-cr"
+            class="text-[15px] font-bold mt-0.5 font-mono tabular-nums {{ 'text-[#166534]' if ahp.res.is_consistent else 'text-[#991B1B]' }}">
+            {{ ahp.cr_str }} ({{ 'SAH' if ahp.res.is_consistent else 'TIDAK KONSISTEN' }})
+          </p>
         </div>
       </div>
     </div>

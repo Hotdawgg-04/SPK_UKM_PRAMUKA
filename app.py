@@ -31,13 +31,14 @@ from flask_login import (
     logout_user,
 )
 
-from app_data_preview import AHP_FRIENDLY_SLIDERS, CRITERIA_METADATA
+from app_data_preview import CRITERIA_METADATA
 from excel_service import (
     import_excel_file_to_db,
     seed_database_if_empty,
     sync_ahp_comparisons,
 )
 from models import (
+    AhpComparison,
     AhpSession,
     Alternative,
     CandidateShortlist,
@@ -49,12 +50,17 @@ from models import (
     format_comma_ui,
 )
 from spk_engine import (
+    CRITERIA_SHORT_NAMES,
+    MATRIX_UPPER_KEYS,
     PRESTASI_ORDINAL_MAP,
+    SAATY_DROPDOWN_OPTIONS,
+    build_pairwise_from_matrix_form,
     build_pairwise_from_sliders,
     compute_ahp_matrix,
     compute_saw_pipeline,
     compute_sensitivity_analysis,
     convert_raw_to_criteria,
+    format_saaty_token,
     generate_open_recap_xlsx,
     generate_raw_template_xlsx,
 )
@@ -140,16 +146,40 @@ def get_active_ahp_session() -> AhpSession:
     return sess
 
 
+def _load_pairwise_from_session(sess: AhpSession):
+    """Ambil matriks perbandingan 5x5 persis dari tabel ahp_comparisons SQLite (fallback ke nilai sesi)."""
+    criteria = Criterion.query.order_by(Criterion.id.asc()).all()
+    if len(criteria) == 5:
+        idx_map = {c.id: idx for idx, c in enumerate(criteria)}
+        rows = AhpComparison.query.filter_by(session_id=sess.id).all()
+        if len(rows) == 25:
+            mat = [[1.0 if r == c else 0.0 for c in range(5)] for r in range(5)]
+            valid = True
+            for comp in rows:
+                r_i = idx_map.get(comp.row_criterion_id)
+                c_i = idx_map.get(comp.col_criterion_id)
+                if r_i is None or c_i is None or float(comp.value) <= 0:
+                    valid = False
+                    break
+                mat[r_i][c_i] = float(comp.value)
+            if valid:
+                return mat
+    return build_pairwise_from_sliders(
+        sess.slider_c1_c2,
+        sess.slider_c1_c3,
+        sess.slider_c1_c4,
+        sess.slider_c2_c5,
+    )
+
+
 def build_ahp_bundle(sess: AhpSession = None) -> dict:
     sess = sess or get_active_ahp_session()
-    sl = {
-        "c1_c2": sess.slider_c1_c2,
-        "c1_c3": sess.slider_c1_c3,
-        "c1_c4": sess.slider_c1_c4,
-        "c2_c5": sess.slider_c2_c5,
-    }
-    mat = build_pairwise_from_sliders(sl["c1_c2"], sl["c1_c3"], sl["c1_c4"], sl["c2_c5"])
+    mat = _load_pairwise_from_session(sess)
     res = compute_ahp_matrix(mat)
+    matrix_tokens = [
+        ["1" if r == c else format_saaty_token(mat[r][c]) for c in range(5)]
+        for r in range(5)
+    ]
 
     max_w = max(res["weights"]) if res["weights"] else 1.0
     cards = []
@@ -157,6 +187,7 @@ def build_ahp_bundle(sess: AhpSession = None) -> dict:
         w = res["weights"][idx]
         cards.append({
             "code": meta["code"],
+            "short": CRITERIA_SHORT_NAMES[idx],
             "name": meta["name"],
             "category": meta["category"],
             "scale": meta["scale"],
@@ -166,13 +197,14 @@ def build_ahp_bundle(sess: AhpSession = None) -> dict:
             "pct": f"{w * 100:.2f}%".replace(".", ","),
             "pct_short": f"{w * 100:.1f}%".replace(".", ","),
             "bar_color": meta["bar_color"],
-            "bar_pct": max(8, int(round((w / max_w) * 100))),
+            "bar_pct": max(4, int(round((w / max_w) * 100))),
         })
 
     return {
         "session_id": sess.id,
-        "sliders": sl,
         "res": res,
+        "matrix_tokens": matrix_tokens,
+        "saaty_token_set": {opt["token"] for opt in SAATY_DROPDOWN_OPTIONS},
         "weight_cards": cards,
         "weight_cards_sorted": sorted(cards, key=lambda x: x["weight"], reverse=True),
         "cr_pct": f"{res['cr'] * 100:.2f}%".replace(".", ","),
@@ -333,13 +365,17 @@ def parse_raw_candidate_form(form, existing_code=None):
     }, None
 
 
-def _slider_pos_to_ratio(pos) -> float:
-    v = int(pos)
-    if v == 8:
-        return 1.0
-    if v < 8:
-        return float(9 - v)
-    return 1.0 / float(v - 7)
+def _save_matrix_to_session(ahp_sess: AhpSession, mat, res):
+    """Sinkronkan matriks 5x5 ke ahp_comparisons sekaligus ringkasan metrik di ahp_sessions."""
+    ahp_sess.slider_c1_c2 = float(mat[0][1])
+    ahp_sess.slider_c1_c3 = float(mat[0][2])
+    ahp_sess.slider_c1_c4 = float(mat[0][3])
+    ahp_sess.slider_c2_c5 = float(mat[1][4])
+    ahp_sess.lambda_max = res["lambda_max"]
+    ahp_sess.ci = res["ci"]
+    ahp_sess.cr = res["cr"]
+    ahp_sess.is_consistent = res["is_consistent"]
+    sync_ahp_comparisons(ahp_sess, mat)
 
 
 def login_required_db(view):
@@ -671,77 +707,78 @@ def register_routes(flask_app: Flask):
     def ahp_priority():
         ahp_sess = get_active_ahp_session()
         ahp_bundle = build_ahp_bundle(ahp_sess)
-        sl = ahp_bundle["sliders"]
-
-        from copy import deepcopy
-        ui_sliders = deepcopy(AHP_FRIENDLY_SLIDERS)
-        ratios = [sl["c1_c2"], sl["c1_c3"], sl["c1_c4"], sl["c2_c5"]]
-        labels = ["Latihan", "Latihan", "Latihan", "Proker"]
-        rights = ["Proker", "Delegasi", "Prestasi", "SKU"]
-        for idx, val in enumerate(ratios):
-            if abs(val - 1.0) < 1e-6:
-                pos = 8
-                badge = "Seimbang (Sama Penting 1:1)"
-            elif val > 1.0:
-                mult = min(9, max(2, int(round(val))))
-                pos = 9 - mult
-                badge = f"{labels[idx]} {mult}× Lebih Penting"
-            else:
-                mult = min(9, max(2, int(round(1.0 / val))))
-                pos = 7 + mult
-                badge = f"{rights[idx]} {mult}× Lebih Penting"
-            ui_sliders[idx]["slider_pos"] = pos
-            ui_sliders[idx]["fill_pct"] = int(round((pos / 16.0) * 100))
-            ui_sliders[idx]["badge"] = badge
-
         return render_template(
             "ahp_priority.html",
             active_nav="ahp",
             ahp=ahp_bundle,
-            sliders=ui_sliders,
+            saaty_options=SAATY_DROPDOWN_OPTIONS,
+            criteria_meta=CRITERIA_METADATA,
+            criteria_short_names=CRITERIA_SHORT_NAMES,
         )
+
+    @flask_app.route("/ahp/draft", methods=["POST"])
+    @formatur_required
+    def ahp_draft_save():
+        ahp_sess = get_active_ahp_session()
+        if ahp_sess.is_locked:
+            return jsonify({"ok": False, "error": "Bobot AHP sedang terkunci. Buka kunci terlebih dahulu."}), 409
+
+        mat, err = build_pairwise_from_matrix_form(request.form)
+        if err:
+            return jsonify({"ok": False, "error": err}), 400
+
+        res = compute_ahp_matrix(mat)
+        ahp_sess.created_by = current_user.id
+        ahp_sess.saw_computed = False
+        _save_matrix_to_session(ahp_sess, mat, res)
+        db.session.commit()
+
+        return jsonify({
+            "ok": True,
+            "is_consistent": res["is_consistent"],
+            "cr": res["cr"],
+            "cr_pct": f"{res['cr'] * 100:.2f}%".replace(".", ","),
+            "lambda_max": res["lambda_max"],
+            "ci": res["ci"],
+            "weights": res["weights"],
+        })
 
     @flask_app.route("/ahp/lock", methods=["POST"])
     @formatur_required
     def ahp_lock():
         ahp_sess = get_active_ahp_session()
-        if all(k in request.form for k in ("pair_c1_c2", "pair_c1_c3", "pair_c1_c4", "pair_c2_c5")):
-            s12 = _slider_pos_to_ratio(request.form.get("pair_c1_c2", 7))
-            s13 = _slider_pos_to_ratio(request.form.get("pair_c1_c3", 6))
-            s14 = _slider_pos_to_ratio(request.form.get("pair_c1_c4", 6))
-            s25 = _slider_pos_to_ratio(request.form.get("pair_c2_c5", 8))
+        if any(k in request.form for k in MATRIX_UPPER_KEYS):
+            if not all(k in request.form for k in MATRIX_UPPER_KEYS):
+                flash("Seluruh 10 sel segitiga atas matriks perbandingan wajib diisi lengkap.", "error")
+                return redirect(url_for("ahp_priority"))
+            mat, err = build_pairwise_from_matrix_form(request.form)
+            if err:
+                flash(err, "error")
+                return redirect(url_for("ahp_priority"))
         else:
-            s12 = ahp_sess.slider_c1_c2
-            s13 = ahp_sess.slider_c1_c3
-            s14 = ahp_sess.slider_c1_c4
-            s25 = ahp_sess.slider_c2_c5
+            mat = _load_pairwise_from_session(ahp_sess)
 
-        mat = build_pairwise_from_sliders(s12, s13, s14, s25)
         res = compute_ahp_matrix(mat)
-
-        ahp_sess.slider_c1_c2 = s12
-        ahp_sess.slider_c1_c3 = s13
-        ahp_sess.slider_c1_c4 = s14
-        ahp_sess.slider_c2_c5 = s25
-        ahp_sess.lambda_max = res["lambda_max"]
-        ahp_sess.ci = res["ci"]
-        ahp_sess.cr = res["cr"]
-        ahp_sess.is_consistent = res["is_consistent"]
         ahp_sess.created_by = current_user.id
-        sync_ahp_comparisons(ahp_sess, mat)
+        _save_matrix_to_session(ahp_sess, mat, res)
 
         if not res["is_consistent"]:
             ahp_sess.is_locked = False
             ahp_sess.saw_computed = False
+            CandidateShortlist.query.filter_by(session_id=ahp_sess.id).delete()
             db.session.commit()
-            flash("CR melebihi 10% (Tidak Konsisten). Perbaiki perbandingan sebelum mengunci bobot AHP.", "error")
+            cr_pct_disp = f"{res['cr'] * 100:.2f}%".replace(".", ",")
+            flash(
+                f"CR = {cr_pct_disp} melebihi batas 10% (Tidak Konsisten). Perbaiki perbandingan sebelum mengunci bobot AHP.",
+                "error",
+            )
             return redirect(url_for("ahp_priority"))
 
         ahp_sess.is_locked = True
         ahp_sess.saw_computed = False
         CandidateShortlist.query.filter_by(session_id=ahp_sess.id).delete()
         db.session.commit()
-        flash("Bobot AHP berhasil dikunci ke SQLite (CR <= 10%). Silakan jalankan perhitungan SAW.", "success")
+        flash("Bobot AHP berhasil dikunci ke SQLite (CR ≤ 10%). Silakan jalankan perhitungan SAW.", "success")
         return redirect(url_for("ahp_priority"))
 
     @flask_app.route("/ahp/unlock", methods=["POST"])
@@ -761,20 +798,12 @@ def register_routes(flask_app: Flask):
         ahp_sess = get_active_ahp_session()
         mat = build_pairwise_from_sliders(2.0, 3.0, 3.0, 1.0)
         res = compute_ahp_matrix(mat)
-        ahp_sess.slider_c1_c2 = 2.0
-        ahp_sess.slider_c1_c3 = 3.0
-        ahp_sess.slider_c1_c4 = 3.0
-        ahp_sess.slider_c2_c5 = 1.0
-        ahp_sess.lambda_max = res["lambda_max"]
-        ahp_sess.ci = res["ci"]
-        ahp_sess.cr = res["cr"]
-        ahp_sess.is_consistent = res["is_consistent"]
         ahp_sess.is_locked = False
         ahp_sess.saw_computed = False
-        sync_ahp_comparisons(ahp_sess, mat)
+        _save_matrix_to_session(ahp_sess, mat, res)
         CandidateShortlist.query.filter_by(session_id=ahp_sess.id).delete()
         db.session.commit()
-        flash("Perbandingan AHP dikembalikan ke acuan awal Excel kelompok.", "success")
+        flash("Matriks perbandingan AHP dikembalikan ke acuan awal Excel kelompok.", "success")
         return redirect(url_for("ahp_priority"))
 
     @flask_app.route("/saw")
