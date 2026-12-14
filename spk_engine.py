@@ -1,7 +1,7 @@
 """
-Mesin konversi data mentah -> kriteria (C1-C5), kalkulator AHP-SAW dinamis,
-dan utilitas OpenPyXL (.xlsx Template Raw & Rekap Terbuka) selaras dengan
-Perhitungan_SPK_AHP_SAW_Kelompok_2_NEW BGT v2.xlsx.
+Mesin konversi data mentah -> kriteria (C1-C5) presisi penuh, kalkulator AHP-SAW dinamis,
+simulator Analisis Sensitivitas (S0-S10 proporsional Excel), dan utilitas OpenPyXL
+(.xlsx Template Raw & Rekap Terbuka) selaras Perhitungan_SPK_AHP_SAW_Kelompok_2_NEW BGT v2.xlsx.
 """
 
 from io import BytesIO
@@ -21,6 +21,15 @@ ORDINAL_TO_PRESTASI_LABEL = {v: k for k, v in PRESTASI_ORDINAL_MAP.items()}
 
 RI_TABLE = {1: 0.0, 2: 0.0, 3: 0.58, 4: 0.90, 5: 1.12, 6: 1.24, 7: 1.32, 8: 1.41, 9: 1.45, 10: 1.49}
 
+CRITERIA_SHORT_NAMES = ["Latihan", "Proker", "Delegasi", "Prestasi", "SKU"]
+CRITERIA_FULL_NAMES = [
+    "C1 Kehadiran Latihan",
+    "C2 Partisipasi Proker",
+    "C3 Penugasan Delegasi",
+    "C4 Prestasi Kejuaraan",
+    "C5 Pemenuhan SKU",
+]
+
 
 def convert_raw_to_criteria(
     hadir_latihan,
@@ -33,9 +42,12 @@ def convert_raw_to_criteria(
     prestasi_label,
     sku_poin,
 ):
-    """Konversi input mentah Tekpram & Giat Ops menjadi nilai C1..C5 persis formula Excel."""
-    c1 = round((float(hadir_latihan) / 16.0) * 100.0, 2)
-    c2 = round((float(proker_diikuti) / 12.0) * 100.0, 2)
+    """
+    Konversi input mentah Tekpram & Giat Ops menjadi nilai C1..C5 persis formula Excel
+    menggunakan floating-point presisi penuh (pembulatan hanya di lapisan tampilan UI).
+    """
+    c1 = (float(hadir_latihan) / 16.0) * 100.0
+    c2 = (float(proker_diikuti) / 12.0) * 100.0
     c3 = (
         int(del_internal) * 1
         + int(del_univ) * 2
@@ -43,8 +55,11 @@ def convert_raw_to_criteria(
         + int(del_kwarda) * 4
         + int(del_kwarnas) * 5
     )
-    c4 = PRESTASI_ORDINAL_MAP.get(prestasi_label, 1)
-    c5 = round((float(sku_poin) / 24.0) * 100.0, 2)
+    if isinstance(prestasi_label, (int, float)) and int(prestasi_label) in ORDINAL_TO_PRESTASI_LABEL:
+        c4 = int(prestasi_label)
+    else:
+        c4 = PRESTASI_ORDINAL_MAP.get(str(prestasi_label).strip(), 1)
+    c5 = (float(sku_poin) / 24.0) * 100.0
     return {"c1": c1, "c2": c2, "c3": c3, "c4": c4, "c5": c5}
 
 
@@ -58,7 +73,6 @@ def compute_ahp_matrix(pairwise_5x5):
     ]
     weights = [sum(norm_matrix[r]) / n for r in range(n)]
 
-    # Weighted Sum = M * w dan matriks a_ij * w_j untuk tabel audit Excel
     aw_matrix = [
         [pairwise_5x5[r][c] * weights[c] for c in range(n)]
         for r in range(n)
@@ -107,7 +121,6 @@ def build_pairwise_from_sliders(slider_c1_c2=2.0, slider_c1_c3=3.0, slider_c1_c4
             [0.5, 1.0, 2.0, 2.0, 1.0],
         ]
 
-    # Turunkan relasi konsisten antar kriteria terhadap C1 agar resiprokal tetap sah
     v12 = float(slider_c1_c2)
     v13 = float(slider_c1_c3)
     v14 = float(slider_c1_c4)
@@ -129,11 +142,11 @@ def build_pairwise_from_sliders(slider_c1_c2=2.0, slider_c1_c3=3.0, slider_c1_c4
 def compute_saw_pipeline(candidates, weights_list, global_max=None):
     """Hitung Matriks Keputusan (X), Normalisasi (R), w x R, Vi, dan Peringkat SAW (Benefit)."""
     if not candidates:
-        return {"max_vals": [1, 1, 1, 1, 1], "rows": []}
+        return {"max_vals": [1.0, 1.0, 1.0, 1.0, 1.0], "rows": []}
 
     keys = ["c1", "c2", "c3", "c4", "c5"]
     if global_max:
-        max_vals = [float(global_max[k]) for k in keys]
+        max_vals = [max(float(global_max[k]), 1e-9) for k in keys]
     else:
         max_vals = [max(max(float(c[k]) for c in candidates), 1e-9) for k in keys]
 
@@ -153,10 +166,170 @@ def compute_saw_pipeline(candidates, weights_list, global_max=None):
             "score_100": f"{vi * 100:.2f}".replace(".", ","),
         })
 
-    rows.sort(key=lambda item: item["vi_val"], reverse=True)
+    rows.sort(key=lambda item: (-item["vi_val"], item.get("code", "")))
     for idx, r in enumerate(rows, start=1):
         r["computed_rank"] = idx
     return {"max_vals": max_vals, "rows": rows}
+
+
+def _perturb_weights_proportional(base_weights, target_idx, delta):
+    """
+    Rumus redistribusi proporsional persis sheet EVALUASI & SENSITIVITAS Excel:
+    w'_k = w_k + delta; untuk j != k: w'_j = w_j * (1 - w'_k) / (1 - w_k) sehingga sum(w') = 1,0000.
+    """
+    wk = base_weights[target_idx]
+    wk_new = max(0.005, min(0.98, wk + delta))
+    denom = 1.0 - wk
+    new_weights = []
+    for j, wj in enumerate(base_weights):
+        if j == target_idx:
+            new_weights.append(wk_new)
+        else:
+            new_weights.append(wj * (1.0 - wk_new) / denom if denom > 1e-9 else (1.0 - wk_new) / 4.0)
+    return new_weights
+
+
+def compute_sensitivity_analysis(candidates, base_weights, cr_pct_str="0,30%", mask_anon=False):
+    """
+    Hitung evaluasi kohor (2024 vs 2025) & 11 skenario sensitivitas (S0 Dasar + S1..S10 +-8%)
+    secara dinamis dari data kandidat aktif.
+    """
+    base_saw = compute_saw_pipeline(candidates, base_weights)
+    base_rows = base_saw["rows"]
+    if not base_rows:
+        return {
+            "cohort_stats": {
+                "avg_2024_str": "0,00",
+                "count_2024": 0,
+                "top10_2024": 0,
+                "avg_2025_str": "0,00",
+                "count_2025": 0,
+                "min_top10_overlap": 0,
+            },
+            "scenarios": [],
+            "active_scenario": None,
+        }
+
+    # Statistik kohor angkatan
+    rows_2024 = [r for r in base_rows if int(r["angkatan"]) == 2024]
+    rows_2025 = [r for r in base_rows if int(r["angkatan"]) == 2025]
+    avg_24 = (sum(r["vi_val"] * 100.0 for r in rows_2024) / len(rows_2024)) if rows_2024 else 0.0
+    avg_25 = (sum(r["vi_val"] * 100.0 for r in rows_2025) / len(rows_2025)) if rows_2025 else 0.0
+    top10_base_codes = [r["code"] for r in base_rows[:10]]
+    top3_base_codes = [r["code"] for r in base_rows[:3]]
+    top10_24 = sum(1 for r in base_rows[:10] if int(r["angkatan"]) == 2024)
+
+    def _disp_cand(row, short=False):
+        if mask_anon:
+            return f"Kandidat {row['code']}"
+        nm = row.get("real_name") or row["name"]
+        if short and len(nm) > 18:
+            parts = nm.split()
+            nm = " ".join(parts[:2]) + (f" {parts[2][0]}." if len(parts) > 2 else "")
+        return f"{row['code']} {nm}"
+
+    b1 = base_rows[0]
+    b2 = base_rows[1] if len(base_rows) > 1 else b1
+
+    scenarios = [
+        {
+            "id": "S0",
+            "criterion_idx": None,
+            "delta": 0.0,
+            "pill": "Dasar (SAH)",
+            "name": "S0 (Referensi SAH)",
+            "change": f"Bobot AHP Aktif (CR {cr_pct_str})",
+            "rank1": _disp_cand(b1, short=True),
+            "rank1_code": b1["code"],
+            "changed": "Dasar",
+            "top3": f"{len(top3_base_codes)} / {len(top3_base_codes)}",
+            "top3_count": len(top3_base_codes),
+            "top10": f"{len(top10_base_codes)} / {len(top10_base_codes)} Stabil",
+            "top10_count": len(top10_base_codes),
+            "highlight": False,
+            "alert": (
+                f"Kondisi dasar (S0): {_disp_cand(b1)} menempati Peringkat #1 ({b1['score_100']}), "
+                f"disusul {_disp_cand(b2)} ({b2['score_100']})."
+            ),
+        }
+    ]
+
+    scen_num = 0
+    min_overlap = len(top10_base_codes)
+    first_shifted = None
+
+    for c_idx in range(5):
+        c_short = CRITERIA_SHORT_NAMES[c_idx]
+        c_code = f"C{c_idx + 1}"
+        base_pct = base_weights[c_idx] * 100.0
+        for delta in (-0.08, 0.08):
+            scen_num += 1
+            sid = f"S{scen_num}"
+            sign_str = "-8%" if delta < 0 else "+8%"
+            delta_comma = f"{delta:+.2f}".replace(".", ",")
+            w_new = _perturb_weights_proportional(base_weights, c_idx, delta)
+            new_pct = w_new[c_idx] * 100.0
+
+            s_rows = compute_saw_pipeline(candidates, w_new)["rows"]
+            s1 = s_rows[0]
+            s_top3 = [r["code"] for r in s_rows[:3]]
+            s_top10 = [r["code"] for r in s_rows[:10]]
+            same_top3 = sum(1 for idx_t, cd in enumerate(s_top3) if idx_t < len(top3_base_codes) and cd == top3_base_codes[idx_t])
+            overlap_top10 = len(set(s_top10) & set(top10_base_codes))
+            min_overlap = min(min_overlap, overlap_top10)
+
+            rank1_shifted = s1["code"] != b1["code"]
+            s1_base_in_scen = next((r for r in s_rows if r["code"] == b1["code"]), s1)
+
+            if rank1_shifted:
+                alert_msg = (
+                    f"Temuan Skenario {sid} (Bobot {c_code} {c_short} {delta_comma}): "
+                    f"Rank #1 bergeser dari {_disp_cand(b1)} ({s1_base_in_scen['score_100']}) "
+                    f"menjadi {_disp_cand(s1)} ({s1['score_100']}). "
+                    f"Kesesuaian daftar Top-10: {overlap_top10}/{len(top10_base_codes)}."
+                )
+            else:
+                alert_msg = (
+                    f"Skenario {sid} ({c_code} {c_short} {delta_comma}): "
+                    f"{_disp_cand(s1)} tetap bertahan di Peringkat #1 ({s1['score_100']}) "
+                    f"dengan kesamaan posisi Top-3 {same_top3}/{len(top3_base_codes)} dan Top-10 {overlap_top10}/{len(top10_base_codes)}."
+                )
+
+            item = {
+                "id": sid,
+                "criterion_idx": c_idx,
+                "delta": delta,
+                "pill": f"{sid}: {c_short} {sign_str}",
+                "name": f"{sid} ({c_code} {c_short} {delta_comma})",
+                "change": f"{c_short} {base_pct:.1f}% → {new_pct:.1f}%".replace(".", ","),
+                "rank1": _disp_cand(s1, short=True),
+                "rank1_code": s1["code"],
+                "changed": "YA (Geser)" if rank1_shifted else "Tidak",
+                "top3": f"{same_top3} / {len(top3_base_codes)}",
+                "top3_count": same_top3,
+                "top10": f"{overlap_top10} / {len(top10_base_codes)} {'Stabil' if overlap_top10 == len(top10_base_codes) else 'Berubah'}",
+                "top10_count": overlap_top10,
+                "highlight": rank1_shifted,
+                "alert": alert_msg,
+            }
+            if rank1_shifted and first_shifted is None:
+                first_shifted = item
+            scenarios.append(item)
+
+    active_scen = first_shifted if first_shifted is not None else scenarios[0]
+    return {
+        "cohort_stats": {
+            "avg_2024_str": f"{avg_24:.2f}".replace(".", ","),
+            "count_2024": len(rows_2024),
+            "top10_2024": top10_24,
+            "avg_2025_str": f"{avg_25:.2f}".replace(".", ","),
+            "count_2025": len(rows_2025),
+            "min_top10_overlap": min_overlap,
+            "top10_denom": len(top10_base_codes),
+        },
+        "scenarios": scenarios,
+        "active_scenario": active_scen,
+    }
 
 
 def generate_raw_template_xlsx(sample_candidates):
@@ -194,8 +367,8 @@ def generate_raw_template_xlsx(sample_candidates):
         d = c["raw_delegasi"]
         ws.append([
             c["code"],
-            c["npm"],
-            c["name"],
+            c.get("real_npm") or c["npm"],
+            c.get("real_name") or c["name"],
             c["angkatan"],
             c["unit"],
             c["raw_hadir"],
@@ -237,8 +410,10 @@ def generate_open_recap_xlsx(ahp_result, saw_rows):
     ws_rank.title = "PERINGKAT_TERBUKA_SAW"
     headers = [
         "Peringkat", "Kode", "NPM (Terbuka)", "Nama Lengkap (Terbuka)",
-        "Angkatan", "Satuan", "C1 (%)", "C2 (%)", "C3 (Poin)", "C4 (1-5)", "C5 (%)",
-        "Skor Vi", "Skor (0-100)", "Status 8 Besar"
+        "Angkatan", "Satuan", "Pangkalan",
+        "C1 (%)", "C2 (%)", "C3 (Poin)", "C4 (1-5)", "C5 (%)",
+        "R1", "R2", "R3", "R4", "R5",
+        "Skor Vi", "Skor (0-100)", "Status Shortlist"
     ]
     ws_rank.append(headers)
     hdr_fill = PatternFill(start_color="1F140E", end_color="1F140E", fill_type="solid")
@@ -249,26 +424,62 @@ def generate_open_recap_xlsx(ahp_result, saw_rows):
         c.font = hdr_font
 
     for idx, r in enumerate(saw_rows, start=1):
+        open_name = r.get("real_name") or r["name"]
+        open_npm = r.get("real_npm") or r["npm"]
+        rv = r.get("r", [0, 0, 0, 0, 0])
         ws_rank.append([
-            idx, r["code"], r["npm"], r["name"], r["angkatan"], r["unit"],
-            r["c1"], r["c2"], r["c3"], r["c4"], r["c5"],
-            round(r["vi_val"], 4), round(r["vi_val"] * 100, 2),
-            "8 Besar Final" if idx <= 8 else "Cadangan",
+            idx, r["code"], open_npm, open_name, r["angkatan"], r["unit"], r.get("pangkalan", ""),
+            round(float(r["c1"]), 2), round(float(r["c2"]), 2), int(r["c3"]), int(r["c4"]), round(float(r["c5"]), 2),
+            round(rv[0], 4), round(rv[1], 4), round(rv[2], 4), round(rv[3], 4), round(rv[4], 4),
+            round(r["vi_val"], 6), round(r["vi_val"] * 100, 2),
+            "8 Besar Final" if idx <= 8 else "Di Luar 8 Besar",
         ])
 
     for col in ws_rank.columns:
         max_len = max(len(str(cell.value or "")) for cell in col)
-        ws_rank.column_dimensions[col[0].column_letter].width = max(max_len + 3, 12)
+        ws_rank.column_dimensions[col[0].column_letter].width = min(max(max_len + 3, 12), 34)
 
-    ws_ahp = wb.create_sheet("BOBOT_AHP")
+    # Sheet 2: Data Mentah Lapangan
+    ws_raw = wb.create_sheet("DATA_MENTAH_LAPANGAN")
+    raw_headers = [
+        "Kode", "NPM", "Nama Lengkap", "Angkatan", "Satuan",
+        "Hadir Latihan (/16)", "Proker (/12)", "Delegasi Ringkasan", "Prestasi Mentah", "Poin SKU (/24)"
+    ]
+    ws_raw.append(raw_headers)
+    for col_idx in range(1, len(raw_headers) + 1):
+        c = ws_raw.cell(1, col_idx)
+        c.fill = hdr_fill
+        c.font = hdr_font
+    for r in sorted(saw_rows, key=lambda x: x["code"]):
+        ws_raw.append([
+            r["code"],
+            r.get("real_npm") or r["npm"],
+            r.get("real_name") or r["name"],
+            r["angkatan"],
+            r["unit"],
+            r.get("raw_hadir", 0),
+            r.get("raw_proker", 0),
+            r.get("raw_delegasi", {}).get("summary", ""),
+            r.get("raw_prestasi", ""),
+            r.get("raw_sku", 0),
+        ])
+    for col in ws_raw.columns:
+        max_len = max(len(str(cell.value or "")) for cell in col)
+        ws_raw.column_dimensions[col[0].column_letter].width = min(max(max_len + 3, 12), 34)
+
+    # Sheet 3: Bobot & Uji Konsistensi AHP
+    ws_ahp = wb.create_sheet("PERHITUNGAN_AHP")
     ws_ahp.append(["Kriteria", "Bobot Prioritas (w)", "Persentase (%)"])
-    names = ["C1 Kehadiran Latihan", "C2 Partisipasi Proker", "C3 Delegasi", "C4 Prestasi", "C5 SKU Pandega"]
-    for nm, w in zip(names, ahp_result["weights"]):
+    for nm, w in zip(CRITERIA_FULL_NAMES, ahp_result["weights"]):
         ws_ahp.append([nm, round(w, 6), round(w * 100, 2)])
     ws_ahp.append([])
     ws_ahp.append(["Lambda Maks", round(ahp_result["lambda_max"], 6)])
     ws_ahp.append(["CI", round(ahp_result["ci"], 6)])
+    ws_ahp.append(["RI (n=5)", round(ahp_result["ri"], 4)])
     ws_ahp.append(["CR", round(ahp_result["cr"], 6)])
+    ws_ahp.append(["Status Konsistensi", "KONSISTEN (CR <= 0.10)" if ahp_result["is_consistent"] else "TIDAK KONSISTEN"])
+    for col in ws_ahp.columns:
+        ws_ahp.column_dimensions[col[0].column_letter].width = 28
 
     bio = BytesIO()
     wb.save(bio)

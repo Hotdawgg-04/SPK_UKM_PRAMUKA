@@ -1,33 +1,68 @@
 {% extends "base.html" %}
-{% block title %}Akses Dibatasi (RBAC Role 2) — SPK UKM Pramuka{% endblock %}
-{% block page_title %}Halaman Khusus Tim Formatur (Role 2){% endblock %}
-{% block page_subtitle %}Sesuai pemisahan wewenang tim, Role 1 (Tekpram &amp; Giat Ops) hanya mengelola data mentah &amp; memantau konversi kriteria C1–C5.{% endblock %}
+{% block title %}Akses Dibatasi (RBAC) — SPK UKM Pramuka{% endblock %}
+{% block page_title %}
+{% if reason == 'operator_only' %}
+Halaman Khusus Role 1 (Operator Data &amp; Semi-Admin Privasi)
+{% else %}
+Halaman Khusus Tim Formatur (Role 2)
+{% endif %}
+{% endblock %}
+{% block page_subtitle %}
+{% if reason == 'operator_only' %}
+Kontrol Privasi Global dan pengelolaan data mentah dikunci khusus untuk Role 1 agar penilaian Tim Formatur tetap
+objektif.
+{% else %}
+Sesuai pemisahan wewenang tim, Role 1 (Tekpram &amp; Giat Ops) mengelola data mentah, konversi C1–C5, dan kontrol
+privasi tanpa mengakses skor AHP/SAW atau Ekspor .xlsx.
+{% endif %}
+{% endblock %}
 
 {% block content %}
-  <div class="warm-card max-w-[640px] p-[28px] flex flex-col gap-[16px]">
-    <div class="flex items-center gap-3">
-      <div class="size-[42px] rounded-[12px] bg-[#FEE2E2] flex items-center justify-center shrink-0">
-        <img alt="" class="size-[20px]" src="{{ url_for('static', filename='icons/4d1c7.svg') }}" />
-      </div>
-      <div>
-        <h2 class="text-[16px] font-semibold text-[#221811]">Hasil AHP, SAW, Sensitivitas &amp; 8 Besar Terkunci untuk Role 1</h2>
-        <p class="text-[12px] text-[#5E4D40]">Saat ini Anda masuk sebagai <strong>{{ role_info.title }}</strong>.</p>
-      </div>
+<div class="warm-card max-w-[660px] p-[28px] flex flex-col gap-[16px]">
+  <div class="flex items-center gap-3">
+    <div class="size-[42px] rounded-[12px] bg-[#FEE2E2] flex items-center justify-center shrink-0">
+      <img alt="" class="size-[20px]" src="{{ url_for('static', filename='icons/4d1c7.svg') }}" />
     </div>
-
-    <p class="text-[13px] text-[#5E4D40] leading-[19px]">
-      Pembobotan kriteria AHP, penghitungan peringkat SAW, Audit Rumus, Uji Sensitivitas, serta pemilihan Shortlist 8 Besar hanya dapat diakses oleh <strong>Role 2 (Tim Formatur / BPH)</strong>.
-    </p>
-
-    <div class="flex flex-wrap gap-3">
-      <a href="{{ url_for('data_candidates') }}"
-         class="bg-white hover:bg-[#FAF6F0] border border-[#D5C3B0] text-[#221811] rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium">
-        Kembali ke Data Mentah &amp; Kriteria
-      </a>
-      <a href="{{ url_for('switch_role', role_key='tim_formatur') }}"
-         class="bg-[#7C441E] hover:bg-[#633516] text-white rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium">
-        Beralih ke Role 2 (Mode Uji Demo)
-      </a>
+    <div>
+      <h2 class="text-[16px] font-semibold text-[#221811]">
+        {% if reason == 'operator_only' %}
+        Mode Privasi Global &amp; Edit Data Mentah Terkunci untuk Role 2
+        {% else %}
+        Hasil AHP, SAW, Audit, 8 Besar &amp; Ekspor .xlsx Terkunci untuk Role 1
+        {% endif %}
+      </h2>
+      <p class="text-[12px] text-[#5E4D40]">Saat ini Anda masuk sebagai <strong>{{ role_info.title }}</strong>.</p>
     </div>
   </div>
+
+  <p class="text-[13px] text-[#5E4D40] leading-[19px]">
+    {% if reason == 'operator_only' %}
+    Untuk mencegah penyamaran identitas dimatikan sepihak saat sidang pleno berlangsung, pengaturan <strong>Mode Privasi
+      Global</strong> serta perubahan data mentah hanya dapat dilakukan oleh <strong>Role 1 (Operator Data — Semi-Admin
+      Privasi)</strong>.
+    {% else %}
+    Pembobotan kriteria AHP, penghitungan peringkat SAW, Audit Rumus, Uji Sensitivitas, pemilihan Shortlist 8 Besar,
+    serta pengunduhan <strong>Ekspor Hasil Excel Terbuka (.xlsx)</strong> hanya dapat diakses oleh <strong>Role 2 (Tim
+      Formatur / BPH)</strong>.
+    {% endif %}
+  </p>
+
+  <div class="flex flex-wrap gap-3">
+    {% if reason == 'operator_only' %}
+    <a href="{{ url_for('dashboard') }}"
+      class="bg-white hover:bg-[#FAF6F0] border border-[#D5C3B0] text-[#221811] rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium">
+      Kembali ke Dashboard SPK
+    </a>
+    {% else %}
+    <a href="{{ url_for('data_candidates') }}"
+      class="bg-white hover:bg-[#FAF6F0] border border-[#D5C3B0] text-[#221811] rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium">
+      Kembali ke Data Mentah &amp; Kriteria
+    </a>
+    {% endif %}
+    <a href="{{ url_for('logout') }}"
+      class="bg-[#7C441E] hover:bg-[#633516] text-white rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium">
+      Keluar &amp; Masuk Akun Lain
+    </a>
+  </div>
+</div>
 {% endblock %}

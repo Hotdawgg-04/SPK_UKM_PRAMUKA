@@ -2,426 +2,570 @@
 {% block title %}Data Mentah &amp; Konversi Kriteria — SPK UKM Pramuka{% endblock %}
 {% block page_title %}Manajemen Data Mentah &amp; Hasil Nilai Kriteria{% endblock %}
 {% block page_subtitle %}
-  {% if current_role == 'operator_data' %}
-    Alur 1 (Tekpram &amp; Giat Ops): Input/ubah/hapus data mentah lapangan, sistem otomatis mengonversi ke skala nilai kriteria C1–C5.
-  {% else %}
-    Alur 2 (Tim Formatur / BPH — Read Only): Tinjau data mentah dari Tekpram &amp; Giat Ops beserta hasil konversi skala kriteria C1–C5.
-  {% endif %}
+{% if current_role == 'operator_data' %}
+Alur 1 (Tekpram &amp; Giat Ops): Input/ubah/hapus data mentah lapangan, sistem otomatis mengonversi ke skala nilai
+kriteria C1–C5.
+{% else %}
+Alur 2 (Tim Formatur / BPH — Read Only): Tinjau data mentah dari Tekpram &amp; Giat Ops beserta hasil konversi skala
+kriteria C1–C5.
+{% endif %}
 {% endblock %}
 
 {% block header_actions %}
-  <a href="{{ url_for('download_raw_template') }}"
-     class="bg-white hover:bg-[#FAF6F0] border border-[#D5C3B0] text-[#221811] rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px]">
-    <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/1e446.svg') }}" />
-    <span>Template .xlsx (Raw)</span>
-  </a>
-  {% if current_role == 'operator_data' %}
-  <button type="button" onclick="openCandidateCreateModal()"
-          class="bg-[#7C441E] hover:bg-[#633516] text-white rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px] cursor-pointer">
-    <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/plus.svg') }}" />
-    <span>Tambah Kandidat (Mentah)</span>
-  </button>
-  <button type="button" onclick="showToast('Impor Excel membaca data mentah Tekpram & Giat Ops ke tabel sistem (fase Backend SQLite).')"
-          class="bg-[#FEF3C7] hover:bg-[#FDE68A]/70 border border-[#F59E0B] text-[#7C441E] rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px] cursor-pointer">
-    <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/ef0ea.svg') }}" />
-    <span>Import Excel Raw</span>
-  </button>
-  {% else %}
-  <span class="px-3 py-1.5 rounded-full bg-[#FBF2E8] border border-[#E5C7A8] text-[12px] text-[#7C441E]">
-    Read-Only Tim Formatur • Tanpa Wewenang Edit
-  </span>
-  {% endif %}
+<a href="{{ url_for('download_raw_template') }}"
+  class="bg-white hover:bg-[#FAF6F0] border border-[#D5C3B0] text-[#221811] rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px]">
+  <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/1e446.svg') }}" />
+  <span>Template .xlsx (Raw)</span>
+</a>
+{% if current_role == 'operator_data' %}
+<button type="button" onclick="openCandidateCreateModal()"
+  class="bg-[#7C441E] hover:bg-[#633516] text-white rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px] cursor-pointer">
+  <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/plus.svg') }}" />
+  <span>Tambah Kandidat (Mentah)</span>
+</button>
+<button type="button" onclick="openExcelImportModal()"
+  class="bg-[#FEF3C7] hover:bg-[#FDE68A]/70 border border-[#F59E0B] text-[#7C441E] rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px] cursor-pointer">
+  <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/ef0ea.svg') }}" />
+  <span>Import Excel Raw</span>
+</button>
+{% endif %}
 {% endblock %}
 
 {% block content %}
-  <!-- 4 KPI Tiles (Data Mentah & Validasi saja — tanpa hasil AHP/SAW) -->
-  <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-[14px]">
-    <div class="warm-card px-[18px] py-[16px] flex flex-col gap-[8px]">
-      <div class="flex items-center justify-between">
-        <span class="text-[12px] text-[#5E4D40]">Total Kandidat Aktif</span>
-        <div class="size-[30px] rounded-[8px] bg-[#FBF2E8] flex items-center justify-center">
-          <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/8d8a9.svg') }}" />
-        </div>
+<!-- 4 KPI Tiles (Data Mentah & Validasi saja — tanpa hasil AHP/SAW) -->
+<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-[14px]">
+  <div class="warm-card px-[18px] py-[16px] flex flex-col gap-[8px]">
+    <div class="flex items-center justify-between">
+      <span class="text-[12px] text-[#5E4D40]">Total Kandidat Aktif</span>
+      <div class="size-[30px] rounded-[8px] bg-[#FBF2E8] flex items-center justify-center">
+        <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/8d8a9.svg') }}" />
       </div>
-      <p class="text-[26px] font-bold leading-[32px] tracking-[-0.02em] text-[#221811]">{{ meta.total_candidates }}</p>
-      <p class="text-[12px] text-[#7C441E]">Menampilkan {{ candidates|length }} sampel di sistem</p>
     </div>
-
-    <div class="warm-card px-[18px] py-[16px] flex flex-col gap-[8px]">
-      <div class="flex items-center justify-between">
-        <span class="text-[12px] text-[#5E4D40]">Satuan Putra / Putri</span>
-        <div class="size-[30px] rounded-[8px] bg-[#E0F2FE] flex items-center justify-center">
-          <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/8183f.svg') }}" />
-        </div>
-      </div>
-      <p class="text-[26px] font-bold leading-[32px] tracking-[-0.02em] text-[#221811]">{{ meta.putra_count }} / {{ meta.putri_count }}</p>
-      <p class="text-[12px] text-[#075985]">29 Putra • 77 Putri</p>
-    </div>
-
-    <div class="warm-card px-[18px] py-[16px] flex flex-col gap-[8px]">
-      <div class="flex items-center justify-between">
-        <span class="text-[12px] text-[#5E4D40]">Sebaran Angkatan</span>
-        <div class="size-[30px] rounded-[8px] bg-[#FEF3C7] flex items-center justify-center">
-          <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/f836a.svg') }}" />
-        </div>
-      </div>
-      <p class="text-[26px] font-bold leading-[32px] tracking-[-0.02em] text-[#221811]">{{ meta.cohort_2024 }} / {{ meta.cohort_2025 }}</p>
-      <p class="text-[12px] text-[#D97706]">+{{ meta.cohort_2023 }} kandidat Angkatan 2023</p>
-    </div>
-
-    <div class="warm-card px-[18px] py-[16px] flex flex-col gap-[8px]">
-      <div class="flex items-center justify-between">
-        <span class="text-[12px] text-[#5E4D40]">Peringatan Validasi</span>
-        <div class="size-[30px] rounded-[8px] bg-[#FEE2E2] flex items-center justify-center">
-          <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/e88e0.svg') }}" />
-        </div>
-      </div>
-      <p class="text-[26px] font-bold leading-[32px] tracking-[-0.02em] text-[#221811]">{{ issue_count }} Isu</p>
-      <p class="text-[12px] text-[#991B1B]">Duplikat NPM &amp; Cek Angkatan</p>
-    </div>
+    <p class="text-[26px] font-bold leading-[32px] tracking-[-0.02em] text-[#221811]">{{ meta.total_candidates }}</p>
+    <p class="text-[12px] text-[#7C441E]">Tersimpan {{ candidates|length }} data aktif di SQLite</p>
   </div>
 
-  <!-- Validation Alert Banner -->
-  <div id="validation-banner" class="bg-[#FEE2E2] border border-[#FCA5A5] rounded-[12px] px-[16px] py-[12px] flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-    <div class="flex items-start md:items-center gap-[10px]">
-      <img alt="" class="size-[18px] shrink-0 mt-0.5 md:mt-0" src="{{ url_for('static', filename='icons/4d1c7.svg') }}" />
-      <p id="validation-banner-text" class="text-[12px] leading-[17px] text-[#991B1B]">
-        {% if privacy_anon %}
-          Verifikasi Diperlukan: Terdeteksi NPM ganda pada kode A029 dan A031 serta kandidat A052 Angkatan 2023.
-        {% else %}
-          Verifikasi Diperlukan: NPM 24042010098 tercatat ganda pada A029 (Imaniar Shafitri) dan A031 (Jelita Mifti Sholikhah) serta A052 Angkatan 2023.
-        {% endif %}
+  <div class="warm-card px-[18px] py-[16px] flex flex-col gap-[8px]">
+    <div class="flex items-center justify-between">
+      <span class="text-[12px] text-[#5E4D40]">Satuan Putra / Putri</span>
+      <div class="size-[30px] rounded-[8px] bg-[#E0F2FE] flex items-center justify-center">
+        <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/8183f.svg') }}" />
+      </div>
+    </div>
+    <p class="text-[26px] font-bold leading-[32px] tracking-[-0.02em] text-[#221811]">{{ meta.putra_count }} / {{
+      meta.putri_count }}</p>
+    <p class="text-[12px] text-[#075985]">{{ meta.putra_count }} Putra • {{ meta.putri_count }} Putri</p>
+  </div>
+
+  <div class="warm-card px-[18px] py-[16px] flex flex-col gap-[8px]">
+    <div class="flex items-center justify-between">
+      <span class="text-[12px] text-[#5E4D40]">Sebaran Angkatan</span>
+      <div class="size-[30px] rounded-[8px] bg-[#FEF3C7] flex items-center justify-center">
+        <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/f836a.svg') }}" />
+      </div>
+    </div>
+    <p class="text-[26px] font-bold leading-[32px] tracking-[-0.02em] text-[#221811]">{{ meta.cohort_2024 }} / {{
+      meta.cohort_2025 }}</p>
+    <p class="text-[12px] text-[#D97706]">+{{ meta.cohort_2023 }} kandidat Angkatan 2023</p>
+  </div>
+
+  <div class="warm-card px-[18px] py-[16px] flex flex-col gap-[8px]">
+    <div class="flex items-center justify-between">
+      <span class="text-[12px] text-[#5E4D40]">Perlu Verifikasi</span>
+      <div class="size-[30px] rounded-[8px] {{ 'bg-[#DCFCE7]' if issue_count == 0 else 'bg-[#FFEDD5]' }} flex items-center justify-center">
+        <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/' + ('5ff9f.svg' if issue_count == 0 else 'e88e0.svg')) }}" />
+      </div>
+    </div>
+    <p class="text-[26px] font-bold leading-[32px] tracking-[-0.02em] text-[#221811]">{{ issue_count }} Data</p>
+    <p class="text-[12px] {{ 'text-[#166534]' if issue_count == 0 else 'text-[#9A3412]' }}">
+      {{ 'Seluruh data Sah & Lengkap' if issue_count == 0 else 'Status: Perlu Verifikasi' }}
+    </p>
+  </div>
+</div>
+
+<!-- Validation Alert Banner -->
+<div id="validation-banner"
+  class="{{ 'bg-[#DCFCE7] border-[#86EFAC]' if (dataset_verified or issue_count == 0) else 'bg-[#FFEDD5] border-[#FDBA74]' }} border rounded-[12px] px-[16px] py-[12px] flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+  <div class="flex items-start md:items-center gap-[10px]">
+    <img alt="" class="size-[18px] shrink-0 mt-0.5 md:mt-0"
+      src="{{ url_for('static', filename='icons/' + ('5ff9f.svg' if (dataset_verified or issue_count == 0) else '4d1c7.svg')) }}" />
+    <p id="validation-banner-text"
+      class="text-[12px] leading-[17px] {{ 'text-[#166534]' if (dataset_verified or issue_count == 0) else 'text-[#9A3412]' }}">
+      {% if dataset_verified or issue_count == 0 %}
+      Terverifikasi di SQLite: Operator Data telah memeriksa data mentah dan konversi C1–C5 agar siap diolah Tim
+      Formatur.
+      {% else %}
+      Perlu Verifikasi: Terdapat {{ issue_count }} kandidat berstatus <strong>Perlu Verifikasi</strong> sebelum data
+      disahkan untuk Tim Formatur.
+      {% endif %}
+    </p>
+  </div>
+  {% if current_role == 'operator_data' %}
+  <button type="button" onclick="markDataVerified()"
+    class="bg-white hover:bg-[#FAF6F0] border border-[#D5C3B0] text-[#221811] rounded-[10px] px-[14px] py-[8px] text-[13px] font-medium flex items-center gap-[8px] shrink-0 cursor-pointer">
+    <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/ffbf0.svg') }}" />
+    <span id="verify-btn-label">{{ 'Sudah Diverifikasi' if dataset_verified else 'Tandai Terverifikasi' }}</span>
+  </button>
+  {% endif %}
+</div>
+
+<!-- View Switcher & Global Search -->
+<div class="warm-card p-[12px] flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+  <div class="flex flex-wrap items-center gap-[6px]">
+    <button type="button" id="data-tab-both" onclick="switchDataTableView('both', this)"
+      class="data-view-tab px-[12px] py-[6px] rounded-full bg-[#7C441E] text-white text-[12px] cursor-pointer">
+      Tampilkan Keduanya (Mentah &amp; Hasil Kriteria)
+    </button>
+    <button type="button" id="data-tab-raw" onclick="switchDataTableView('raw', this)"
+      class="data-view-tab px-[12px] py-[6px] rounded-full bg-[#F4EDE4] text-[#5E4D40] text-[12px] cursor-pointer hover:bg-[#EDE2D5]">
+      Hanya Tabel Data Mentah
+    </button>
+    <button type="button" id="data-tab-crit" onclick="switchDataTableView('crit', this)"
+      class="data-view-tab px-[12px] py-[6px] rounded-full bg-[#F4EDE4] text-[#5E4D40] text-[12px] cursor-pointer hover:bg-[#EDE2D5]">
+      Hanya Hasil Konversi Kriteria (C1–C5)
+    </button>
+  </div>
+
+  <div
+    class="flex items-center gap-[8px] bg-[#F4EDE4] border border-[#E8DDD0] rounded-[8px] px-[12px] py-[7px] md:w-[270px]">
+    <img alt="" class="size-[15px] shrink-0" src="{{ url_for('static', filename='icons/81e0e.svg') }}" />
+    <input id="data-search-input" type="text" placeholder="Cari kode A001, nama, atau NPM..." oninput="filterDataRows()"
+      class="bg-transparent text-[12px] text-[#221811] placeholder-[#8C7A6B] w-full focus:outline-none" />
+  </div>
+</div>
+
+<!-- TABEL 1: DATA MENTAH (TEKPRAM & GIAT OPS) -->
+<section id="section-raw-table" class="warm-card overflow-hidden">
+  <div
+    class="px-[18px] py-[13px] border-b border-[#E8DDD0] flex flex-wrap items-center justify-between gap-2 bg-[#FAF6F0]">
+    <div>
+      <h2 class="text-[14px] font-semibold text-[#221811]">1. Tabel Data Mentah Lapangan (Input Tekpram &amp; Giat Ops)
+      </h2>
+      <p class="text-[11px] text-[#5E4D40]">Catatan mentah sebelum dikonversi menjadi persentase/poin/ordinal kriteria.
       </p>
     </div>
-    {% if current_role == 'operator_data' %}
-    <button type="button" onclick="markDataVerified()"
-            class="bg-white hover:bg-[#FAF6F0] border border-[#D5C3B0] text-[#221811] rounded-[10px] px-[14px] py-[8px] text-[13px] font-medium flex items-center gap-[8px] shrink-0 cursor-pointer">
-      <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/ffbf0.svg') }}" />
-      <span id="verify-btn-label">Tandai Terverifikasi</span>
-    </button>
-    {% endif %}
+    <span
+      class="px-[10px] py-[3px] rounded-full bg-[#FEF3C7] border border-[#F59E0B] text-[#9A3412] text-[11px] font-medium">Sumber
+      Input Mentah</span>
   </div>
-
-  <!-- View Switcher & Global Search -->
-  <div class="warm-card p-[12px] flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-    <div class="flex flex-wrap items-center gap-[6px]">
-      <button type="button" id="data-tab-both" onclick="switchDataTableView('both', this)"
-              class="data-view-tab px-[12px] py-[6px] rounded-full bg-[#7C441E] text-white text-[12px] cursor-pointer">
-        Tampilkan Keduanya (Mentah &amp; Hasil Kriteria)
-      </button>
-      <button type="button" id="data-tab-raw" onclick="switchDataTableView('raw', this)"
-              class="data-view-tab px-[12px] py-[6px] rounded-full bg-[#F4EDE4] text-[#5E4D40] text-[12px] cursor-pointer hover:bg-[#EDE2D5]">
-        Hanya Tabel Data Mentah
-      </button>
-      <button type="button" id="data-tab-crit" onclick="switchDataTableView('crit', this)"
-              class="data-view-tab px-[12px] py-[6px] rounded-full bg-[#F4EDE4] text-[#5E4D40] text-[12px] cursor-pointer hover:bg-[#EDE2D5]">
-        Hanya Hasil Konversi Kriteria (C1–C5)
-      </button>
-    </div>
-
-    <div class="flex items-center gap-[8px] bg-[#F4EDE4] border border-[#E8DDD0] rounded-[8px] px-[12px] py-[7px] md:w-[270px]">
-      <img alt="" class="size-[15px] shrink-0" src="{{ url_for('static', filename='icons/81e0e.svg') }}" />
-      <input id="data-search-input" type="text" placeholder="Cari kode A001, nama, atau NPM..."
-             oninput="filterDataRows()"
-             class="bg-transparent text-[12px] text-[#221811] placeholder-[#8C7A6B] w-full focus:outline-none" />
-    </div>
-  </div>
-
-  <!-- TABEL 1: DATA MENTAH (TEKPRAM & GIAT OPS) -->
-  <section id="section-raw-table" class="warm-card overflow-hidden">
-    <div class="px-[18px] py-[13px] border-b border-[#E8DDD0] flex flex-wrap items-center justify-between gap-2 bg-[#FAF6F0]">
-      <div>
-        <h2 class="text-[14px] font-semibold text-[#221811]">1. Tabel Data Mentah Lapangan (Input Tekpram &amp; Giat Ops)</h2>
-        <p class="text-[11px] text-[#5E4D40]">Catatan mentah sebelum dikonversi menjadi persentase/poin/ordinal kriteria.</p>
-      </div>
-      <span class="px-[10px] py-[3px] rounded-full bg-[#FEF3C7] border border-[#F59E0B] text-[#9A3412] text-[11px] font-medium">Sumber Input Mentah</span>
-    </div>
-
-    <div class="overflow-x-auto">
-      <table class="w-full text-left border-collapse">
-        <thead>
-          <tr class="bg-[#F4EDE4] border-b border-[#E8DDD0] text-[10px] font-bold tracking-[0.06em] text-[#5E4D40] uppercase">
-            <th class="py-[10px] px-[14px]">KODE</th>
-            <th class="py-[10px] px-[10px]">NAMA &amp; NPM</th>
-            <th class="py-[10px] px-[10px]">SATUAN</th>
-            <th class="py-[10px] px-[10px]">HADIR LATIHAN (/16)</th>
-            <th class="py-[10px] px-[10px]">PROKER (/12)</th>
-            <th class="py-[10px] px-[10px]">DELEGASI MENTAH (5 TINGKAT)</th>
-            <th class="py-[10px] px-[10px]">PRESTASI MENTAH</th>
-            <th class="py-[10px] px-[10px]">POIN SKU (/24)</th>
-            <th class="py-[10px] px-[10px]">STATUS</th>
-            {% if current_role == 'operator_data' %}
-            <th class="py-[10px] px-[14px] text-right">AKSI DATA MENTAH</th>
-            {% endif %}
-          </tr>
-        </thead>
-        <tbody class="data-searchable-tbody divide-y divide-[#E8DDD0] text-[12px]">
-          {% for c in candidates %}
-          <tr data-search="{{ ((c.code + ' kandidat ' + c.code + ' ' + c.unit) if privacy_anon else (c.code + ' ' + c.name + ' ' + c.npm + ' ' + c.unit))|lower }}"
-              class="{{ 'bg-[#FAF6F0]' if loop.index is even else 'bg-white' }} hover:bg-[#FBF2E8]/60 transition-colors">
-            <td class="py-[10px] px-[14px] font-medium text-[#221811] whitespace-nowrap">{{ c.code }}</td>
-            <td class="py-[10px] px-[10px] text-[#221811] whitespace-nowrap">
-              {{ c.name }} • {{ c.angkatan }}
-              <span class="block text-[11px] text-[#8C7A6B]">{{ 'NPM Tersembunyi' if privacy_hide_npm else ('NPM ' + c.npm) }}</span>
-            </td>
-            <td class="py-[10px] px-[10px] whitespace-nowrap">
-              <span class="inline-block px-[9px] py-[2px] rounded-full text-[11px] {{ 'bg-[#E0F2FE] text-[#075985]' if c.unit == 'Putra' else 'bg-[#FAE8FF] text-[#86198F]' }}">{{ c.unit }}</span>
-            </td>
-            <td class="py-[10px] px-[10px] font-medium text-[#221811] whitespace-nowrap">{{ c.raw_hadir }} / 16 kali</td>
-            <td class="py-[10px] px-[10px] font-medium text-[#221811] whitespace-nowrap">{{ c.raw_proker }} / 12 SK</td>
-            <td class="py-[10px] px-[10px] text-[#221811] whitespace-nowrap">{{ c.raw_delegasi.summary }}</td>
-            <td class="py-[10px] px-[10px] text-[#221811] whitespace-nowrap">{{ c.raw_prestasi }}</td>
-            <td class="py-[10px] px-[10px] font-medium text-[#221811] whitespace-nowrap">{{ c.raw_sku }} / 24 poin</td>
-            <td class="py-[10px] px-[10px] whitespace-nowrap">
-              <span class="inline-block px-[9px] py-[2px] rounded-full text-[11px] {{ 'bg-[#DCFCE7] text-[#166534]' if c.status_tone == 'success' else ('bg-[#FEE2E2] text-[#991B1B]' if c.status_tone == 'danger' else 'bg-[#FFEDD5] text-[#9A3412]') }}">
-                {{ c.status }}
-              </span>
-            </td>
-            {% if current_role == 'operator_data' %}
-            <td class="py-[10px] px-[14px] whitespace-nowrap text-right">
-              <div class="inline-flex items-center gap-[6px]">
-                <button type="button" onclick='openCandidateEditModal({{ c | tojson }})'
-                        class="inline-flex items-center gap-[5px] px-[9px] py-[5px] rounded-[8px] bg-[#FBF2E8] hover:bg-[#FEF3C7] border border-[#E5C7A8] text-[#7C441E] text-[12px] cursor-pointer">
-                  <img alt="" class="size-[13px]" src="{{ url_for('static', filename='icons/pencil.svg') }}" />
-                  <span>Edit</span>
-                </button>
-                <button type="button" onclick="openCandidateDeleteModal('{{ c.code }}', '{{ c.name }}')"
-                        class="inline-flex items-center gap-[5px] px-[9px] py-[5px] rounded-[8px] bg-[#FEE2E2] hover:bg-[#FCA5A5]/60 border border-[#FCA5A5] text-[#991B1B] text-[12px] cursor-pointer">
-                  <img alt="" class="size-[13px]" src="{{ url_for('static', filename='icons/trash.svg') }}" />
-                  <span>Hapus</span>
-                </button>
-              </div>
-            </td>
-            {% endif %}
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <!-- TABEL 2: HASIL KONVERSI NILAI KRITERIA (C1-C5) -->
-  <section id="section-criteria-table" class="warm-card overflow-hidden">
-    <div class="px-[18px] py-[13px] border-b border-[#E8DDD0] flex flex-wrap items-center justify-between gap-2 bg-[#FAF6F0]">
-      <div>
-        <h2 class="text-[14px] font-semibold text-[#221811]">2. Tabel Hasil Nilai Kriteria Terolah (Skala Rasio &amp; Ordinal C1–C5)</h2>
-        <p class="text-[11px] text-[#5E4D40]">Otomatis dihitung oleh sistem dari Data Mentah: C1 = Hadir/16×100%, C2 = Proker/12×100%, C3 = Σ(Tingkat×1..5), C4 = Ordinal 1–5, C5 = SKU/24×100%.</p>
-      </div>
-      <span class="px-[10px] py-[3px] rounded-full bg-[#DCFCE7] text-[#166534] text-[11px] font-medium">Siap Masuk Matriks Keputusan (X)</span>
-    </div>
-
-    <div class="overflow-x-auto">
-      <table class="w-full text-left border-collapse">
-        <thead>
-          <tr class="bg-[#F4EDE4] border-b border-[#E8DDD0] text-[10px] font-bold tracking-[0.06em] text-[#5E4D40] uppercase">
-            <th class="py-[10px] px-[14px]">KODE</th>
-            <th class="py-[10px] px-[12px]">NAMA KANDIDAT &amp; ANGK.</th>
-            <th class="py-[10px] px-[12px]">C1 LATIHAN (%)</th>
-            <th class="py-[10px] px-[12px]">C2 PROKER (%)</th>
-            <th class="py-[10px] px-[12px]">C3 DELEGASI (POIN)</th>
-            <th class="py-[10px] px-[12px]">C4 PRESTASI (1–5)</th>
-            <th class="py-[10px] px-[14px]">C5 SKU (%)</th>
-          </tr>
-        </thead>
-        <tbody class="data-searchable-tbody divide-y divide-[#E8DDD0] text-[12px]">
-          {% for c in candidates %}
-          <tr data-search="{{ ((c.code + ' kandidat ' + c.code + ' ' + c.unit) if privacy_anon else (c.code + ' ' + c.name + ' ' + c.npm + ' ' + c.unit))|lower }}"
-              class="{{ 'bg-[#FAF6F0]' if loop.index is even else 'bg-white' }}">
-            <td class="py-[10px] px-[14px] font-medium text-[#221811] whitespace-nowrap">{{ c.code }}</td>
-            <td class="py-[10px] px-[12px] text-[#221811] whitespace-nowrap">{{ c.name }} ({{ c.angkatan }})</td>
-            <td class="py-[10px] px-[12px] font-medium text-[#7C441E] whitespace-nowrap">{{ c.c1_display }}</td>
-            <td class="py-[10px] px-[12px] font-medium text-[#7C441E] whitespace-nowrap">{{ c.c2_display }}</td>
-            <td class="py-[10px] px-[12px] font-medium text-[#7C441E] whitespace-nowrap">{{ c.c3_display }}</td>
-            <td class="py-[10px] px-[12px] font-medium text-[#7C441E] whitespace-nowrap">{{ c.c4_display }}</td>
-            <td class="py-[10px] px-[14px] font-medium text-[#7C441E] whitespace-nowrap">{{ c.c5_display }}</td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-  </section>
 
   {% if current_role == 'operator_data' %}
-  <!-- MODAL INPUT & EDIT DATA MENTAH KANDIDAT -->
-  <div id="candidate-crud-modal" class="hidden fixed inset-0 z-50 bg-[#1F140E]/60 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto">
-    <form id="candidate-crud-form" method="POST" action="{{ url_for('data_create') }}"
-          class="warm-card w-full max-w-[680px] overflow-hidden drawer-elevated my-auto">
-      <div class="bg-[#1F140E] px-6 py-4 flex items-center justify-between text-[#FAF6F0]">
-        <div>
-          <span class="text-[10px] font-bold tracking-[0.06em] text-[#F59E0B] uppercase">INPUT DATA MENTAH (TEKPRAM &amp; GIAT OPS)</span>
-          <h3 id="crud-modal-title" class="text-[16px] font-semibold mt-0.5">Tambah Kandidat Baru (Input Mentah)</h3>
-        </div>
-        <button type="button" onclick="closeCandidateCrudModal()" aria-label="Tutup popup"
-                class="size-[32px] rounded-[8px] bg-[#2E1F16] hover:bg-[#422E21] border border-[#5E4D40] flex items-center justify-center cursor-pointer transition-colors">
-          <img alt="Tutup" class="size-[16px]" src="{{ url_for('static', filename='icons/close-x.svg') }}" />
-        </button>
-      </div>
-
-      <div class="p-6 bg-white flex flex-col gap-4">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div>
-            <label for="crud-code" class="block text-[12px] font-medium text-[#221811] mb-1">Kode Kandidat</label>
-            <input id="crud-code" name="code" type="text" required placeholder="Misal: A107"
-                   class="w-full bg-[#FAF6F0] border border-[#D5C3B0] rounded-[9px] px-3 py-2 text-[13px]" />
-          </div>
-          <div class="sm:col-span-2">
-            <label for="crud-npm" class="block text-[12px] font-medium text-[#221811] mb-1">NPM</label>
-            <input id="crud-npm" name="npm" type="text" required placeholder="24xxxxxxxxx"
-                   class="w-full bg-[#FAF6F0] border border-[#D5C3B0] rounded-[9px] px-3 py-2 text-[13px]" />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div class="sm:col-span-2">
-            <label for="crud-name" class="block text-[12px] font-medium text-[#221811] mb-1">Nama Lengkap</label>
-            <input id="crud-name" name="name" type="text" required placeholder="Nama anggota aktif"
-                   class="w-full bg-[#FAF6F0] border border-[#D5C3B0] rounded-[9px] px-3 py-2 text-[13px]" />
-          </div>
-          <div>
-            <label for="crud-angkatan" class="block text-[12px] font-medium text-[#221811] mb-1">Angkatan</label>
-            <select id="crud-angkatan" name="angkatan"
-                    class="w-full bg-[#FAF6F0] border border-[#D5C3B0] rounded-[9px] px-3 py-2 text-[13px]">
-              <option value="2024">2024</option>
-              <option value="2025">2025</option>
-              <option value="2023">2023</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label for="crud-unit" class="block text-[12px] font-medium text-[#221811] mb-1">Satuan / Pangkalan</label>
-            <select id="crud-unit" name="unit"
-                    class="w-full bg-[#FAF6F0] border border-[#D5C3B0] rounded-[9px] px-3 py-2 text-[13px]">
-              <option value="Putra">Putra — PANGLIMA SUDIRMAN</option>
-              <option value="Putri">Putri — RA KARTINI</option>
-            </select>
-          </div>
-          <div>
-            <label for="crud-status" class="block text-[12px] font-medium text-[#221811] mb-1">Status Validasi</label>
-            <select id="crud-status" name="status"
-                    class="w-full bg-[#FAF6F0] border border-[#D5C3B0] rounded-[9px] px-3 py-2 text-[13px]">
-              <option value="Sah &amp; Lengkap">Sah &amp; Lengkap</option>
-              <option value="Perlu Verifikasi">Perlu Verifikasi</option>
-              <option value="Duplikat NPM">Duplikat NPM</option>
-              <option value="Cek Angk. '23">Cek Angk. '23</option>
-            </select>
-          </div>
-        </div>
-
-        <!-- RAW INPUTS ONLY (Otomatis dihitung menjadi Persentase/Ordinal saat Simpan) -->
-        <div class="bg-[#FAF6F0] border border-[#E8DDD0] rounded-[12px] p-4 flex flex-col gap-3">
-          <div class="flex items-center justify-between gap-2">
-            <p class="text-[11px] font-bold tracking-[0.06em] text-[#7C441E] uppercase">ISIAN DATA MENTAH (OTOMATIS DIHITUNG SISTEM)</p>
-            <span id="raw-preview-pill" class="px-2.5 py-0.5 rounded-full bg-[#FEF3C7] border border-[#F59E0B] text-[11px] text-[#9A3412]">
-              C1: 75% | C2: 75% | C3: 4 | C4: 3 | C5: 83,33%
-            </span>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label for="crud-raw-hadir" class="block text-[11px] font-medium text-[#5E4D40] mb-1">Hadir Latihan (0–16 kali)</label>
-              <input id="crud-raw-hadir" name="raw_hadir" type="number" min="0" max="16" required value="12" oninput="updateRawConversionPreview()"
-                     class="w-full bg-white border border-[#D5C3B0] rounded-[8px] px-3 py-1.5 text-[13px]" />
-            </div>
-            <div>
-              <label for="crud-raw-proker" class="block text-[11px] font-medium text-[#5E4D40] mb-1">Kepanitiaan Proker (0–12 SK)</label>
-              <input id="crud-raw-proker" name="raw_proker" type="number" min="0" max="12" required value="9" oninput="updateRawConversionPreview()"
-                     class="w-full bg-white border border-[#D5C3B0] rounded-[8px] px-3 py-1.5 text-[13px]" />
-            </div>
-            <div>
-              <label for="crud-raw-sku" class="block text-[11px] font-medium text-[#5E4D40] mb-1">Poin SKU Pandega (0–24)</label>
-              <input id="crud-raw-sku" name="raw_sku" type="number" min="0" max="24" required value="20" oninput="updateRawConversionPreview()"
-                     class="w-full bg-white border border-[#D5C3B0] rounded-[8px] px-3 py-1.5 text-[13px]" />
-            </div>
-          </div>
-
-          <div>
-            <p class="text-[11px] font-medium text-[#5E4D40] mb-1.5">Penugasan Delegasi (Jumlah Tugas per Tingkat)</p>
-            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
-              <div>
-                <label for="crud-del-int" class="block text-[10px] text-[#8C7A6B]">Internal (×1)</label>
-                <input id="crud-del-int" name="del_internal" type="number" min="0" required value="1" oninput="updateRawConversionPreview()"
-                       class="w-full bg-white border border-[#D5C3B0] rounded-[8px] px-2.5 py-1.5 text-[12px]" />
-              </div>
-              <div>
-                <label for="crud-del-univ" class="block text-[10px] text-[#8C7A6B]">Univ Lain (×2)</label>
-                <input id="crud-del-univ" name="del_univ" type="number" min="0" required value="1" oninput="updateRawConversionPreview()"
-                       class="w-full bg-white border border-[#D5C3B0] rounded-[8px] px-2.5 py-1.5 text-[12px]" />
-              </div>
-              <div>
-                <label for="crud-del-kwc" class="block text-[10px] text-[#8C7A6B]">Kwarcab (×3)</label>
-                <input id="crud-del-kwc" name="del_kwarcab" type="number" min="0" required value="0" oninput="updateRawConversionPreview()"
-                       class="w-full bg-white border border-[#D5C3B0] rounded-[8px] px-2.5 py-1.5 text-[12px]" />
-              </div>
-              <div>
-                <label for="crud-del-kwd" class="block text-[10px] text-[#8C7A6B]">Kwarda (×4)</label>
-                <input id="crud-del-kwd" name="del_kwarda" type="number" min="0" required value="0" oninput="updateRawConversionPreview()"
-                       class="w-full bg-white border border-[#D5C3B0] rounded-[8px] px-2.5 py-1.5 text-[12px]" />
-              </div>
-              <div>
-                <label for="crud-del-kwn" class="block text-[10px] text-[#8C7A6B]">Kwarnas (×5)</label>
-                <input id="crud-del-kwn" name="del_kwarnas" type="number" min="0" required value="0" oninput="updateRawConversionPreview()"
-                       class="w-full bg-white border border-[#D5C3B0] rounded-[8px] px-2.5 py-1.5 text-[12px]" />
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <label for="crud-raw-prestasi" class="block text-[11px] font-medium text-[#5E4D40] mb-1">Prestasi Tertinggi Diraih</label>
-            <select id="crud-raw-prestasi" name="raw_prestasi" onchange="updateRawConversionPreview()"
-                    class="w-full bg-white border border-[#D5C3B0] rounded-[8px] px-3 py-1.5 text-[13px]">
-              {% for opt in prestasi_options %}
-              <option value="{{ opt }}">{{ opt }}</option>
-              {% endfor %}
-            </select>
-          </div>
-        </div>
-
-        <div class="flex items-center justify-end gap-2.5 pt-1">
-          <button type="button" onclick="closeCandidateCrudModal()"
-                  class="bg-white hover:bg-[#FAF6F0] border border-[#D5C3B0] text-[#5E4D40] rounded-[10px] px-4 py-2 text-[13px] font-medium cursor-pointer">
-            Batal
-          </button>
-          <button type="submit" id="crud-submit-btn"
-                  class="bg-[#7C441E] hover:bg-[#633516] text-white rounded-[10px] px-5 py-2 text-[13px] font-medium cursor-pointer">
-            Simpan &amp; Hitung Skala Kriteria
-          </button>
-        </div>
-      </div>
-    </form>
-  </div>
-
-  <!-- MODAL KONFIRMASI HAPUS -->
-  <div id="candidate-delete-modal" class="hidden fixed inset-0 z-50 bg-[#1F140E]/60 backdrop-blur-[2px] flex items-center justify-center p-4">
-    <form id="candidate-delete-form" method="POST" action=""
-          class="warm-card w-full max-w-[420px] p-6 bg-white flex flex-col gap-4 drawer-elevated">
-      <div class="flex items-start justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <div class="size-[38px] rounded-[10px] bg-[#FEE2E2] flex items-center justify-center shrink-0">
-            <img alt="" class="size-[18px]" src="{{ url_for('static', filename='icons/4d1c7.svg') }}" />
-          </div>
-          <div>
-            <h3 class="text-[16px] font-semibold text-[#221811]">Hapus Kandidat?</h3>
-            <p id="delete-modal-desc" class="text-[12px] text-[#5E4D40] mt-0.5">Kandidat akan dihapus dari daftar aktif.</p>
-          </div>
-        </div>
-        <button type="button" onclick="closeCandidateDeleteModal()" aria-label="Tutup popup"
-                class="size-[30px] rounded-[8px] bg-[#F4EDE4] hover:bg-[#EDE2D5] flex items-center justify-center shrink-0 cursor-pointer transition-colors">
-          <img alt="Tutup" class="size-[14px]" src="{{ url_for('static', filename='icons/close-x-dark.svg') }}" />
-        </button>
-      </div>
-      <div class="flex items-center justify-end gap-2.5">
-        <button type="button" onclick="closeCandidateDeleteModal()"
-                class="bg-white hover:bg-[#FAF6F0] border border-[#D5C3B0] text-[#5E4D40] rounded-[10px] px-4 py-2 text-[13px] font-medium cursor-pointer">
-          Batal
-        </button>
-        <button type="submit"
-                class="bg-[#991B1B] hover:bg-[#7F1D1D] text-white rounded-[10px] px-4 py-2 text-[13px] font-medium cursor-pointer">
-          Ya, Hapus Data
-        </button>
-      </div>
-    </form>
+  <div id="raw-bulk-bar"
+    class="hidden px-[18px] py-[9px] bg-[#FEF3C7]/70 border-b border-[#F59E0B]/60 flex-wrap items-center justify-between gap-2 text-[12px]">
+    <span class="font-semibold text-[#7C441E]"><span id="raw-selected-count">0</span> baris dipilih</span>
+    <button type="button" id="btn-bulk-delete-open" onclick="openBulkDeleteModal()"
+      class="inline-flex items-center gap-[6px] px-[12px] py-[6px] rounded-[8px] bg-[#991B1B] hover:bg-[#7F1D1D] text-white text-[12px] font-medium cursor-pointer transition-colors">
+      <img alt="" class="size-[13px] brightness-0 invert" src="{{ url_for('static', filename='icons/trash.svg') }}" />
+      <span>Hapus Terpilih (<span id="raw-selected-count-btn">0</span>)</span>
+    </button>
   </div>
   {% endif %}
+
+  <div class="overflow-x-auto">
+    <table class="w-full text-left border-collapse">
+      <thead>
+        <tr
+          class="bg-[#F4EDE4] border-b border-[#E8DDD0] text-[10px] font-bold tracking-[0.06em] text-[#5E4D40] uppercase">
+          {% if current_role == 'operator_data' %}
+          <th class="py-[10px] pl-[12px] pr-[4px] w-[34px]">
+            <input id="raw-select-all" type="checkbox" aria-label="Pilih semua baris di halaman ini"
+              onchange="toggleRawSelectAll(this)"
+              class="size-[15px] accent-[#7C441E] rounded border-[#D5C3B0] cursor-pointer align-middle" />
+          </th>
+          {% endif %}
+          <th class="py-[10px] px-[8px]">KODE</th>
+          <th class="py-[10px] px-[8px]">NAMA &amp; NPM</th>
+          <th class="py-[10px] px-[7px]">SATUAN</th>
+          <th class="py-[10px] px-[7px]">HADIR (/16)</th>
+          <th class="py-[10px] px-[7px]">PROKER (/12)</th>
+          <th class="py-[10px] px-[8px]">DELEGASI</th>
+          <th class="py-[10px] px-[8px]">PRESTASI</th>
+          <th class="py-[10px] px-[7px]">SKU (/24)</th>
+          <th class="py-[10px] px-[7px]">STATUS</th>
+          {% if current_role == 'operator_data' %}
+          <th class="py-[10px] pl-[7px] pr-[12px] text-right">AKSI</th>
+          {% endif %}
+        </tr>
+      </thead>
+      <tbody id="raw-tbody" data-paginate-tbody data-pager-id="raw-table-pager" data-page-size="10"
+        class="data-searchable-tbody divide-y divide-[#E8DDD0] text-[12px]">
+        {% for c in candidates %}
+        <tr data-code="{{ c.code }}"
+          data-search="{{ ((c.code + ' kandidat ' + c.code + ' ' + c.unit) if privacy_anon else (c.code + ' ' + c.name + ' ' + c.npm + ' ' + c.unit))|lower }}"
+          class="{{ 'bg-[#FAF6F0]' if loop.index is even else 'bg-white' }} hover:bg-[#FBF2E8]/60 transition-colors">
+          {% if current_role == 'operator_data' %}
+          <td class="py-[10px] pl-[12px] pr-[4px] whitespace-nowrap">
+            <input type="checkbox"
+              class="raw-row-checkbox size-[15px] accent-[#7C441E] rounded border-[#D5C3B0] cursor-pointer align-middle"
+              value="{{ c.code }}" data-name="{{ c.name }}" onchange="onRawRowSelectChange()"
+              aria-label="Pilih kandidat {{ c.code }}" />
+          </td>
+          {% endif %}
+          <td class="py-[10px] px-[8px] font-medium text-[#221811] whitespace-nowrap">{{ c.code }}</td>
+          <td class="py-[10px] px-[8px] text-[#221811] min-w-[160px]">
+            <span class="font-medium">{{ c.name }}</span> • {{ c.angkatan }}
+            <span class="block text-[11px] text-[#8C7A6B]">{{ 'NPM Tersembunyi' if privacy_hide_npm else ('NPM ' +
+              c.npm) }}</span>
+          </td>
+          <td class="py-[10px] px-[7px] whitespace-nowrap">
+            <span
+              class="inline-block px-[8px] py-[2px] rounded-full text-[11px] {{ 'bg-[#E0F2FE] text-[#075985]' if c.unit == 'Putra' else 'bg-[#FAE8FF] text-[#86198F]' }}">{{
+              c.unit }}</span>
+          </td>
+          <td class="py-[10px] px-[7px] font-medium text-[#221811] whitespace-nowrap">{{ c.raw_hadir }} / 16</td>
+          <td class="py-[10px] px-[7px] font-medium text-[#221811] whitespace-nowrap">{{ c.raw_proker }} / 12</td>
+          <td class="py-[10px] px-[8px] text-[#221811] max-w-[155px]">{{ c.raw_delegasi.summary }}</td>
+          <td class="py-[10px] px-[8px] text-[#221811] max-w-[130px]">{{ c.raw_prestasi }}</td>
+          <td class="py-[10px] px-[7px] font-medium text-[#221811] whitespace-nowrap">{{ c.raw_sku }} / 24</td>
+          <td class="py-[10px] px-[7px] whitespace-nowrap">
+            <span
+              class="inline-block px-[8px] py-[2px] rounded-full text-[11px] {{ 'bg-[#DCFCE7] text-[#166534]' if c.status_tone == 'success' else ('bg-[#FEE2E2] text-[#991B1B]' if c.status_tone == 'danger' else 'bg-[#FFEDD5] text-[#9A3412]') }}">
+              {{ c.status }}
+            </span>
+          </td>
+          {% if current_role == 'operator_data' %}
+          <td class="py-[10px] pl-[7px] pr-[12px] whitespace-nowrap text-right">
+            <div class="inline-flex items-center gap-[5px]">
+              <button type="button" data-candidate='{{ c | tojson }}' onclick="openCandidateEditFromBtn(this)"
+                class="inline-flex items-center gap-[4px] px-[8px] py-[4px] rounded-[8px] bg-[#FBF2E8] hover:bg-[#FEF3C7] border border-[#E5C7A8] text-[#7C441E] text-[11px] cursor-pointer">
+                <img alt="" class="size-[12px]" src="{{ url_for('static', filename='icons/pencil.svg') }}" />
+                <span>Edit</span>
+              </button>
+              <button type="button" onclick="openCandidateDeleteModal('{{ c.code }}', '{{ c.name }}')"
+                class="inline-flex items-center gap-[4px] px-[8px] py-[4px] rounded-[8px] bg-[#FEE2E2] hover:bg-[#FCA5A5]/60 border border-[#FCA5A5] text-[#991B1B] text-[11px] cursor-pointer">
+                <img alt="" class="size-[12px]" src="{{ url_for('static', filename='icons/trash.svg') }}" />
+                <span>Hapus</span>
+              </button>
+            </div>
+          </td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div id="raw-table-pager"
+    class="px-[16px] py-[10px] border-t border-[#E8DDD0] bg-[#FAF6F0] flex flex-wrap items-center justify-between gap-2 text-[12px]">
+  </div>
+</section>
+
+<!-- TABEL 2: HASIL KONVERSI NILAI KRITERIA (C1-C5) -->
+<section id="section-criteria-table" class="warm-card overflow-hidden">
+  <div
+    class="px-[18px] py-[13px] border-b border-[#E8DDD0] flex flex-wrap items-center justify-between gap-2 bg-[#FAF6F0]">
+    <div>
+      <h2 class="text-[14px] font-semibold text-[#221811]">2. Tabel Hasil Nilai Kriteria Terolah (Skala Rasio &amp;
+        Ordinal C1–C5)</h2>
+    </div>
+    <span class="px-[10px] py-[3px] rounded-full bg-[#DCFCE7] text-[#166534] text-[11px] font-medium">Siap Masuk Matriks
+      Keputusan (X)</span>
+  </div>
+
+  <div class="overflow-x-auto">
+    <table class="w-full text-left border-collapse">
+      <thead>
+        <tr
+          class="bg-[#F4EDE4] border-b border-[#E8DDD0] text-[10px] font-bold tracking-[0.06em] text-[#5E4D40] uppercase">
+          <th class="py-[10px] px-[14px]">KODE</th>
+          <th class="py-[10px] px-[12px]">NAMA KANDIDAT &amp; ANGK.</th>
+          <th class="py-[10px] px-[12px]">C1 LATIHAN (%)</th>
+          <th class="py-[10px] px-[12px]">C2 PROKER (%)</th>
+          <th class="py-[10px] px-[12px]">C3 DELEGASI (POIN)</th>
+          <th class="py-[10px] px-[12px]">C4 PRESTASI (1–5)</th>
+          <th class="py-[10px] px-[14px]">C5 SKU (%)</th>
+        </tr>
+      </thead>
+      <tbody id="criteria-tbody" data-paginate-tbody data-pager-id="criteria-table-pager" data-page-size="10"
+        class="data-searchable-tbody divide-y divide-[#E8DDD0] text-[12px]">
+        {% for c in candidates %}
+        <tr
+          data-search="{{ ((c.code + ' kandidat ' + c.code + ' ' + c.unit) if privacy_anon else (c.code + ' ' + c.name + ' ' + c.npm + ' ' + c.unit))|lower }}"
+          class="{{ 'bg-[#FAF6F0]' if loop.index is even else 'bg-white' }}">
+          <td class="py-[10px] px-[14px] font-medium text-[#221811] whitespace-nowrap">{{ c.code }}</td>
+          <td class="py-[10px] px-[12px] text-[#221811] whitespace-nowrap">{{ c.name }} ({{ c.angkatan }})</td>
+          <td class="py-[10px] px-[12px] font-medium text-[#7C441E] whitespace-nowrap">{{ c.c1_display }}</td>
+          <td class="py-[10px] px-[12px] font-medium text-[#7C441E] whitespace-nowrap">{{ c.c2_display }}</td>
+          <td class="py-[10px] px-[12px] font-medium text-[#7C441E] whitespace-nowrap">{{ c.c3_display }}</td>
+          <td class="py-[10px] px-[12px] font-medium text-[#7C441E] whitespace-nowrap">{{ c.c4_display }}</td>
+          <td class="py-[10px] px-[14px] font-medium text-[#7C441E] whitespace-nowrap">{{ c.c5_display }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div id="criteria-table-pager"
+    class="px-[16px] py-[10px] border-t border-[#E8DDD0] bg-[#FAF6F0] flex flex-wrap items-center justify-between gap-2 text-[12px]">
+  </div>
+</section>
+
+{% if current_role == 'operator_data' %}
+<!-- MODAL INPUT & EDIT DATA MENTAH KANDIDAT -->
+<div id="candidate-crud-modal"
+  class="hidden fixed inset-0 z-50 bg-[#1F140E]/60 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto">
+  <form id="candidate-crud-form" method="POST" action="{{ url_for('data_create') }}"
+    class="warm-card w-full max-w-[680px] overflow-hidden drawer-elevated my-auto">
+    <div class="bg-[#1F140E] px-6 py-4 flex items-center justify-between text-[#FAF6F0]">
+      <div>
+        <span class="text-[10px] font-bold tracking-[0.06em] text-[#F59E0B] uppercase">INPUT DATA MENTAH (TEKPRAM &amp;
+          GIAT OPS)</span>
+        <h3 id="crud-modal-title" class="text-[16px] font-semibold mt-0.5">Tambah Kandidat Baru (Input Mentah)</h3>
+      </div>
+      <button type="button" onclick="closeCandidateCrudModal()" aria-label="Tutup popup"
+        class="size-[32px] rounded-[8px] bg-[#2E1F16] hover:bg-[#422E21] border border-[#5E4D40] flex items-center justify-center cursor-pointer transition-colors">
+        <img alt="Tutup" class="size-[16px]" src="{{ url_for('static', filename='icons/close-x.svg') }}" />
+      </button>
+    </div>
+
+    <div class="p-6 bg-white flex flex-col gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label for="crud-code" class="block text-[12px] font-medium text-[#221811] mb-1">Kode Kandidat</label>
+          <input id="crud-code" name="code" type="text" required placeholder="Misal: A107"
+            class="w-full bg-[#FAF6F0] border border-[#D5C3B0] rounded-[9px] px-3 py-2 text-[13px]" />
+        </div>
+        <div class="sm:col-span-2">
+          <label for="crud-npm" class="block text-[12px] font-medium text-[#221811] mb-1">NPM</label>
+          <input id="crud-npm" name="npm" type="text" required placeholder="24xxxxxxxxx"
+            class="w-full bg-[#FAF6F0] border border-[#D5C3B0] rounded-[9px] px-3 py-2 text-[13px]" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="sm:col-span-2">
+          <label for="crud-name" class="block text-[12px] font-medium text-[#221811] mb-1">Nama Lengkap</label>
+          <input id="crud-name" name="name" type="text" required placeholder="Nama anggota aktif"
+            class="w-full bg-[#FAF6F0] border border-[#D5C3B0] rounded-[9px] px-3 py-2 text-[13px]" />
+        </div>
+        <div>
+          <label for="crud-angkatan" class="block text-[12px] font-medium text-[#221811] mb-1">Angkatan</label>
+          <select id="crud-angkatan" name="angkatan"
+            class="w-full bg-[#FAF6F0] border border-[#D5C3B0] rounded-[9px] px-3 py-2 text-[13px]">
+            <option value="2024">2024</option>
+            <option value="2025">2025</option>
+            <option value="2023">2023</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label for="crud-unit" class="block text-[12px] font-medium text-[#221811] mb-1">Satuan / Pangkalan</label>
+          <select id="crud-unit" name="unit"
+            class="w-full bg-[#FAF6F0] border border-[#D5C3B0] rounded-[9px] px-3 py-2 text-[13px]">
+            <option value="Putra">Putra — PANGLIMA SUDIRMAN</option>
+            <option value="Putri">Putri — RA KARTINI</option>
+          </select>
+        </div>
+        <div>
+          <label for="crud-status" class="block text-[12px] font-medium text-[#221811] mb-1">Status Validasi</label>
+          <select id="crud-status" name="status"
+            class="w-full bg-[#FAF6F0] border border-[#D5C3B0] rounded-[9px] px-3 py-2 text-[13px]">
+            <option value="Sah &amp; Lengkap">Sah &amp; Lengkap</option>
+            <option value="Perlu Verifikasi">Perlu Verifikasi</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- RAW INPUTS ONLY (Otomatis dihitung menjadi Persentase/Ordinal saat Simpan) -->
+      <div class="bg-[#FAF6F0] border border-[#E8DDD0] rounded-[12px] p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-[11px] font-bold tracking-[0.06em] text-[#7C441E] uppercase">ISIAN DATA MENTAH (OTOMATIS
+            DIHITUNG SISTEM)</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="crud-raw-hadir" class="block text-[11px] font-medium text-[#5E4D40] mb-1">Hadir Latihan (0–16
+              kali)</label>
+            <input id="crud-raw-hadir" name="raw_hadir" type="number" min="0" max="16" required value="12"
+              class="w-full bg-white border border-[#D5C3B0] rounded-[8px] px-3 py-1.5 text-[13px]" />
+          </div>
+          <div>
+            <label for="crud-raw-proker" class="block text-[11px] font-medium text-[#5E4D40] mb-1">Kepanitiaan Proker
+              (0–12 SK)</label>
+            <input id="crud-raw-proker" name="raw_proker" type="number" min="0" max="12" required value="9"
+              class="w-full bg-white border border-[#D5C3B0] rounded-[8px] px-3 py-1.5 text-[13px]" />
+          </div>
+          <div>
+            <label for="crud-raw-sku" class="block text-[11px] font-medium text-[#5E4D40] mb-1">Poin SKU Pandega
+              (0–24)</label>
+            <input id="crud-raw-sku" name="raw_sku" type="number" min="0" max="24" required value="20"
+              class="w-full bg-white border border-[#D5C3B0] rounded-[8px] px-3 py-1.5 text-[13px]" />
+          </div>
+        </div>
+
+        <div>
+          <p class="text-[11px] font-medium text-[#5E4D40] mb-1.5">Penugasan Delegasi (Jumlah Tugas per Tingkat)</p>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            <div>
+              <label for="crud-del-int" class="block text-[10px] text-[#8C7A6B]">Internal (×1)</label>
+              <input id="crud-del-int" name="del_internal" type="number" min="0" required value="1"
+                class="w-full bg-white border border-[#D5C3B0] rounded-[8px] px-2.5 py-1.5 text-[12px]" />
+            </div>
+            <div>
+              <label for="crud-del-univ" class="block text-[10px] text-[#8C7A6B]">Univ Lain (×2)</label>
+              <input id="crud-del-univ" name="del_univ" type="number" min="0" required value="1"
+                class="w-full bg-white border border-[#D5C3B0] rounded-[8px] px-2.5 py-1.5 text-[12px]" />
+            </div>
+            <div>
+              <label for="crud-del-kwc" class="block text-[10px] text-[#8C7A6B]">Kwarcab (×3)</label>
+              <input id="crud-del-kwc" name="del_kwarcab" type="number" min="0" required value="0"
+                class="w-full bg-white border border-[#D5C3B0] rounded-[8px] px-2.5 py-1.5 text-[12px]" />
+            </div>
+            <div>
+              <label for="crud-del-kwd" class="block text-[10px] text-[#8C7A6B]">Kwarda (×4)</label>
+              <input id="crud-del-kwd" name="del_kwarda" type="number" min="0" required value="0"
+                class="w-full bg-white border border-[#D5C3B0] rounded-[8px] px-2.5 py-1.5 text-[12px]" />
+            </div>
+            <div>
+              <label for="crud-del-kwn" class="block text-[10px] text-[#8C7A6B]">Kwarnas (×5)</label>
+              <input id="crud-del-kwn" name="del_kwarnas" type="number" min="0" required value="0"
+                class="w-full bg-white border border-[#D5C3B0] rounded-[8px] px-2.5 py-1.5 text-[12px]" />
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label for="crud-raw-prestasi" class="block text-[11px] font-medium text-[#5E4D40] mb-1">Prestasi Tertinggi
+            Diraih</label>
+          <select id="crud-raw-prestasi" name="raw_prestasi"
+            class="w-full bg-white border border-[#D5C3B0] rounded-[8px] px-3 py-1.5 text-[13px]">
+            {% for opt in prestasi_options %}
+            <option value="{{ opt }}">{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2.5 pt-1">
+        <button type="button" onclick="closeCandidateCrudModal()"
+          class="bg-white hover:bg-[#FAF6F0] border border-[#D5C3B0] text-[#5E4D40] rounded-[10px] px-4 py-2 text-[13px] font-medium cursor-pointer">
+          Batal
+        </button>
+        <button type="submit" id="crud-submit-btn"
+          class="bg-[#7C441E] hover:bg-[#633516] text-white rounded-[10px] px-5 py-2 text-[13px] font-medium cursor-pointer">
+          Simpan &amp; Hitung Skala Kriteria
+        </button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<!-- MODAL KONFIRMASI HAPUS -->
+<div id="candidate-delete-modal"
+  class="hidden fixed inset-0 z-50 bg-[#1F140E]/60 backdrop-blur-[2px] flex items-center justify-center p-4">
+  <form id="candidate-delete-form" method="POST" action=""
+    class="warm-card w-full max-w-[420px] p-6 bg-white flex flex-col gap-4 drawer-elevated">
+    <div class="flex items-start justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="size-[38px] rounded-[10px] bg-[#FEE2E2] flex items-center justify-center shrink-0">
+          <img alt="" class="size-[18px]" src="{{ url_for('static', filename='icons/4d1c7.svg') }}" />
+        </div>
+        <div>
+          <h3 class="text-[16px] font-semibold text-[#221811]">Hapus Kandidat?</h3>
+          <p id="delete-modal-desc" class="text-[12px] text-[#5E4D40] mt-0.5">Kandidat akan dihapus dari daftar aktif.
+          </p>
+        </div>
+      </div>
+      <button type="button" onclick="closeCandidateDeleteModal()" aria-label="Tutup popup"
+        class="size-[30px] rounded-[8px] bg-[#F4EDE4] hover:bg-[#EDE2D5] flex items-center justify-center shrink-0 cursor-pointer transition-colors">
+        <img alt="Tutup" class="size-[14px]" src="{{ url_for('static', filename='icons/close-x-dark.svg') }}" />
+      </button>
+    </div>
+    <div class="flex items-center justify-end gap-2.5">
+      <button type="button" onclick="closeCandidateDeleteModal()"
+        class="bg-white hover:bg-[#FAF6F0] border border-[#D5C3B0] text-[#5E4D40] rounded-[10px] px-4 py-2 text-[13px] font-medium cursor-pointer">
+        Batal
+      </button>
+      <button type="submit"
+        class="bg-[#991B1B] hover:bg-[#7F1D1D] text-white rounded-[10px] px-4 py-2 text-[13px] font-medium cursor-pointer">
+        Ya, Hapus Data
+      </button>
+    </div>
+  </form>
+</div>
+
+<!-- MODAL KONFIRMASI HAPUS MASSAL (BULK DELETE) -->
+<div id="candidate-bulk-delete-modal"
+  class="hidden fixed inset-0 z-50 bg-[#1F140E]/60 backdrop-blur-[2px] flex items-center justify-center p-4">
+  <form id="candidate-bulk-delete-form" method="POST" action="{{ url_for('data_bulk_delete') }}"
+    class="warm-card w-full max-w-[440px] p-6 bg-white flex flex-col gap-4 drawer-elevated">
+    <div class="flex items-start justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="size-[38px] rounded-[10px] bg-[#FEE2E2] flex items-center justify-center shrink-0">
+          <img alt="" class="size-[18px]" src="{{ url_for('static', filename='icons/4d1c7.svg') }}" />
+        </div>
+        <div>
+          <h3 class="text-[16px] font-semibold text-[#221811]">Hapus Data Terpilih?</h3>
+          <p id="bulk-delete-modal-desc" class="text-[12px] text-[#5E4D40] mt-0.5">
+            Kandidat terpilih akan dihapus dari daftar aktif.
+          </p>
+        </div>
+      </div>
+      <button type="button" onclick="closeBulkDeleteModal()" aria-label="Tutup popup"
+        class="size-[30px] rounded-[8px] bg-[#F4EDE4] hover:bg-[#EDE2D5] flex items-center justify-center shrink-0 cursor-pointer transition-colors">
+        <img alt="Tutup" class="size-[14px]" src="{{ url_for('static', filename='icons/close-x-dark.svg') }}" />
+      </button>
+    </div>
+    <div id="bulk-delete-inputs"></div>
+    <div class="flex items-center justify-end gap-2.5">
+      <button type="button" onclick="closeBulkDeleteModal()"
+        class="bg-white hover:bg-[#FAF6F0] border border-[#D5C3B0] text-[#5E4D40] rounded-[10px] px-4 py-2 text-[13px] font-medium cursor-pointer">
+        Batal
+      </button>
+      <button type="submit"
+        class="bg-[#991B1B] hover:bg-[#7F1D1D] text-white rounded-[10px] px-4 py-2 text-[13px] font-medium cursor-pointer">
+        Ya, Hapus Terpilih
+      </button>
+    </div>
+  </form>
+</div>
+
+<!-- MODAL IMPOR EXCEL DATA MENTAH (.XLSX OPENPYXL -> SQLITE) -->
+<div id="excel-import-modal"
+  class="hidden fixed inset-0 z-50 bg-[#1F140E]/60 backdrop-blur-[2px] flex items-center justify-center p-4">
+  <form method="POST" action="{{ url_for('data_import_excel') }}" enctype="multipart/form-data"
+    class="warm-card w-full max-w-[500px] overflow-hidden drawer-elevated">
+    <div class="bg-[#1F140E] px-6 py-4 flex items-center justify-between text-[#FAF6F0]">
+      <div>
+        <span class="text-[10px] font-bold tracking-[0.06em] text-[#F59E0B] uppercase">INTEGRASI OPENPYXL &amp;
+          SQLITE</span>
+        <h3 class="text-[16px] font-semibold mt-0.5">Import File Excel (.xlsx) Data Mentah</h3>
+      </div>
+      <button type="button" onclick="closeExcelImportModal()" aria-label="Tutup popup"
+        class="size-[32px] rounded-[8px] bg-[#2E1F16] hover:bg-[#422E21] border border-[#5E4D40] flex items-center justify-center cursor-pointer transition-colors">
+        <img alt="Tutup" class="size-[16px]" src="{{ url_for('static', filename='icons/close-x.svg') }}" />
+      </button>
+    </div>
+    <div class="p-6 bg-white flex flex-col gap-4">
+      <p class="text-[12px] leading-[18px] text-[#5E4D40]">
+        Unggah file <strong>Template .xlsx (Raw)</strong> yang telah diisi oleh Tekpram &amp; Giat Ops (sheet
+        <code>INPUT_DATA_MENTAH</code>) atau workbook kelompok (<code>MATRIKS KEPUTUSAN</code>). Sistem akan mengonversi
+        dan menyimpan ke database SQLite.
+      </p>
+      <div>
+        <label for="excel-file-input" class="block text-[12px] font-medium text-[#221811] mb-1.5">Pilih Berkas Excel
+          (.xlsx)</label>
+        <input id="excel-file-input" name="excel_file" type="file" accept=".xlsx" required
+          class="w-full bg-[#FAF6F0] border border-[#D5C3B0] rounded-[9px] px-3 py-2 text-[12px] text-[#221811] file:mr-3 file:py-1.5 file:px-3 file:rounded-[7px] file:border-0 file:text-[12px] file:font-medium file:bg-[#7C441E] file:text-white hover:file:bg-[#633516] cursor-pointer" />
+      </div>
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <a href="{{ url_for('download_raw_template') }}" class="text-[12px] font-medium text-[#7C441E] hover:underline">
+          Unduh Template .xlsx
+        </a>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeExcelImportModal()"
+            class="bg-white hover:bg-[#FAF6F0] border border-[#D5C3B0] text-[#5E4D40] rounded-[10px] px-4 py-2 text-[13px] font-medium cursor-pointer">
+            Batal
+          </button>
+          <button type="submit"
+            class="bg-[#7C441E] hover:bg-[#633516] text-white rounded-[10px] px-5 py-2 text-[13px] font-medium cursor-pointer">
+            Impor ke SQLite
+          </button>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+{% endif %}
 {% endblock %}

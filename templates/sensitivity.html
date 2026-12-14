@@ -1,134 +1,138 @@
 {% extends "base.html" %}
 {% block title %}Evaluasi &amp; Uji Sensitivitas — SPK UKM Pramuka{% endblock %}
 {% block page_title %}Evaluasi Kohort &amp; Uji Simulasi Kepekaan Bobot{% endblock %}
-{% block page_subtitle %}Menguji seberapa stabil peringkat Top-10 apabila bobot salah satu kriteria digeser ±8% selama diskusi Tim Formatur.{% endblock %}
+{% block page_subtitle %}Menguji seberapa stabil peringkat Top-10 apabila bobot salah satu kriteria digeser ±8% selama
+diskusi Tim Formatur.{% endblock %}
 
 {% block header_actions %}
-  <button type="button" onclick="selectSensitivityScenario('S0')"
-          class="bg-[#F4EDE4] hover:bg-[#EDE2D5] text-[#5E4D40] rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium cursor-pointer">
-    Reset Skenario Dasar
-  </button>
-  <a href="{{ url_for('audit_formula') }}"
-     class="bg-white hover:bg-[#FAF6F0] border border-[#D5C3B0] text-[#221811] rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px]">
-    <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/8de4f.svg') }}" />
-    <span>Cek Rumus Proporsional -&gt;</span>
-  </a>
+<button type="button" onclick="selectSensitivityScenario('S0')"
+  class="bg-[#F4EDE4] hover:bg-[#EDE2D5] text-[#5E4D40] rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium cursor-pointer">
+  Reset Skenario Dasar
+</button>
+<a href="{{ url_for('audit_formula') }}"
+  class="bg-white hover:bg-[#FAF6F0] border border-[#D5C3B0] text-[#221811] rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px]">
+  <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/8de4f.svg') }}" />
+  <span>Cek Rumus Proporsional -&gt;</span>
+</a>
 {% endblock %}
 
 {% block content %}
-  <!-- 3 Cohort & Robustness KPIs -->
-  <div class="grid grid-cols-1 md:grid-cols-3 gap-[14px]">
-    <div class="warm-card px-[16px] py-[14px] flex flex-col gap-[6px]">
-      <div class="flex items-center justify-between">
-        <span class="text-[12px] text-[#5E4D40]">Rata-rata Skor Angkatan 2024</span>
-        <div class="size-[28px] rounded-[8px] bg-[#FBF2E8] flex items-center justify-center">
-          <img alt="" class="size-[15px]" src="{{ url_for('static', filename='icons/c5ec8.svg') }}" />
-        </div>
+<!-- 3 Cohort & Robustness KPIs -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-[14px]">
+  <div class="warm-card px-[16px] py-[14px] flex flex-col gap-[6px]">
+    <div class="flex items-center justify-between">
+      <span class="text-[12px] text-[#5E4D40]">Rata-rata Skor Angkatan 2024</span>
+      <div class="size-[28px] rounded-[8px] bg-[#FBF2E8] flex items-center justify-center">
+        <img alt="" class="size-[15px]" src="{{ url_for('static', filename='icons/c5ec8.svg') }}" />
       </div>
-      <p class="text-[26px] font-bold leading-[32px] tracking-[-0.02em] text-[#221811]">48,18</p>
-      <p class="text-[12px] text-[#7C441E]">64 kandidat • 10 masuk Top 10</p>
     </div>
-
-    <div class="warm-card px-[16px] py-[14px] flex flex-col gap-[6px]">
-      <div class="flex items-center justify-between">
-        <span class="text-[12px] text-[#5E4D40]">Rata-rata Skor Angkatan 2025</span>
-        <div class="size-[28px] rounded-[8px] bg-[#FEF3C7] flex items-center justify-center">
-          <img alt="" class="size-[15px]" src="{{ url_for('static', filename='icons/8f5aa.svg') }}" />
-        </div>
-      </div>
-      <p class="text-[26px] font-bold leading-[32px] tracking-[-0.02em] text-[#221811]">26,68</p>
-      <p class="text-[12px] text-[#D97706]">41 kandidat (regenerasi awal)</p>
-    </div>
-
-    <div class="warm-card px-[16px] py-[14px] flex flex-col gap-[6px]">
-      <div class="flex items-center justify-between">
-        <span class="text-[12px] text-[#5E4D40]">Ketahanan Top-10 (S1–S10)</span>
-        <div class="size-[28px] rounded-[8px] bg-[#DCFCE7] flex items-center justify-center">
-          <img alt="" class="size-[15px]" src="{{ url_for('static', filename='icons/9d78b.svg') }}" />
-        </div>
-      </div>
-      <p class="text-[26px] font-bold leading-[32px] tracking-[-0.02em] text-[#221811]">10 / 10</p>
-      <p class="text-[12px] text-[#166534]">Daftar Top-10 100% stabil di semua uji</p>
-    </div>
+    <p class="text-[26px] font-bold leading-[32px] tracking-[-0.02em] text-[#221811]">{{ cohort_stats.avg_2024_str }}
+    </p>
+    <p class="text-[12px] text-[#7C441E]">{{ cohort_stats.count_2024 }} kandidat • {{ cohort_stats.top10_2024 }} masuk
+      Top 10</p>
   </div>
 
-  <!-- Simulator Card -->
-  <section class="warm-card p-[16px] flex flex-col gap-[12px]">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <h2 class="text-[14px] font-semibold text-[#221811]">Simulator Cepat What-If (±8% Pengaruh Kriteria)</h2>
-      <span id="sens-active-badge" class="px-[10px] py-[4px] rounded-full bg-[#FFEDD5] border border-[#FDBA74] text-[#9A3412] text-[12px]">
-        Skenario Aktif: S7 (Prestasi -8%)
-      </span>
+  <div class="warm-card px-[16px] py-[14px] flex flex-col gap-[6px]">
+    <div class="flex items-center justify-between">
+      <span class="text-[12px] text-[#5E4D40]">Rata-rata Skor Angkatan 2025</span>
+      <div class="size-[28px] rounded-[8px] bg-[#FEF3C7] flex items-center justify-center">
+        <img alt="" class="size-[15px]" src="{{ url_for('static', filename='icons/8f5aa.svg') }}" />
+      </div>
     </div>
-
-    <div class="flex flex-wrap items-center gap-[8px]">
-      {% for sc in scenarios %}
-      <button type="button"
-              data-scen="{{ sc.id }}"
-              onclick="selectSensitivityScenario('{{ sc.id }}')"
-              class="sens-pill px-[10px] py-[4px] rounded-full text-[12px] transition-colors cursor-pointer {{ 'bg-[#7C441E] text-white' if sc.highlight else 'bg-[#F4EDE4] text-[#5E4D40] hover:bg-[#EDE2D5]' }}">
-        {{ sc.pill }}
-      </button>
-      {% endfor %}
-    </div>
-
-    <div id="sens-alert-box" class="bg-[#FFEDD5] border border-[#FDBA74] rounded-[10px] px-[14px] py-[10px] flex items-start sm:items-center gap-[10px]">
-      <img alt="" class="size-[18px] shrink-0 mt-0.5 sm:mt-0" src="{{ url_for('static', filename='icons/05d63.svg') }}" />
-      <p id="sens-alert-text" class="text-[12px] leading-[17px] text-[#9A3412]">
-        {% if privacy_anon %}
-        Temuan Skenario S7 (Bobot C4 Prestasi -0,08): Rank #1 bergeser dari Kandidat A001 (92,28) menjadi Kandidat A028 (93,12). Namun seluruh isi Top-10 tetap sama!
-        {% else %}
-        Temuan Skenario S7 (Bobot C4 Prestasi -0,08): Rank #1 bergeser dari A001 Aditya (92,28) menjadi A028 Iman Lintang Waluyo (93,12). Namun seluruh isi Top-10 tetap sama!
-        {% endif %}
-      </p>
-    </div>
-  </section>
-
-  <!-- Scenario Table -->
-  <div class="warm-card overflow-hidden">
-    <div class="overflow-x-auto">
-      <table class="w-full text-left border-collapse text-[12px]">
-        <thead>
-          <tr class="bg-[#F4EDE4] border-b border-[#E8DDD0] text-[10px] font-bold tracking-[0.06em] text-[#5E4D40] uppercase">
-            <th class="py-[9px] px-[14px]">SKENARIO UJI</th>
-            <th class="py-[9px] px-[12px]">PERUBAHAN BOBOT</th>
-            <th class="py-[9px] px-[12px]">PEMIMPIN RANK #1</th>
-            <th class="py-[9px] px-[12px]">BERUBAH?</th>
-            <th class="py-[9px] px-[12px]">TOP-3 SAMA</th>
-            <th class="py-[9px] px-[14px]">STABILITAS TOP-10</th>
-          </tr>
-        </thead>
-        <tbody id="sens-table-body" class="divide-y divide-[#E8DDD0]">
-          {% for sc in scenarios %}
-          <tr data-scen-row="{{ sc.id }}"
-              onclick="selectSensitivityScenario('{{ sc.id }}')"
-              class="cursor-pointer transition-colors {{ 'bg-[#FFEDD5]' if sc.highlight else ('bg-[#FAF6F0]' if loop.index is even else 'bg-white') }} hover:bg-[#FBF2E8]">
-            <td class="py-[10px] px-[14px] font-medium text-[#221811] whitespace-nowrap">{{ sc.name }}</td>
-            <td class="py-[10px] px-[12px] text-[#221811] whitespace-nowrap">{{ sc.change }}</td>
-            <td class="py-[10px] px-[12px] text-[#221811] whitespace-nowrap">{{ sc.rank1 }}</td>
-            <td class="py-[10px] px-[12px] whitespace-nowrap">
-              {% if sc.highlight %}
-                <span class="px-[10px] py-[3px] rounded-full bg-[#FFEDD5] text-[#9A3412]">{{ sc.changed }}</span>
-              {% elif sc.changed == 'Dasar' %}
-                <span class="px-[10px] py-[3px] rounded-full bg-[#FBF2E8] text-[#7C441E]">{{ sc.changed }}</span>
-              {% else %}
-                <span class="px-[10px] py-[3px] rounded-full bg-[#DCFCE7] text-[#166534]">{{ sc.changed }}</span>
-              {% endif %}
-            </td>
-            <td class="py-[10px] px-[12px] text-[#221811] whitespace-nowrap">{{ sc.top3 }}</td>
-            <td class="py-[10px] px-[14px] whitespace-nowrap">
-              <span class="px-[10px] py-[3px] rounded-full bg-[#DCFCE7] text-[#166534]">{{ sc.top10 }}</span>
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
+    <p class="text-[26px] font-bold leading-[32px] tracking-[-0.02em] text-[#221811]">{{ cohort_stats.avg_2025_str }}
+    </p>
+    <p class="text-[12px] text-[#D97706]">{{ cohort_stats.count_2025 }} kandidat (regenerasi awal)</p>
   </div>
+
+  <div class="warm-card px-[16px] py-[14px] flex flex-col gap-[6px]">
+    <div class="flex items-center justify-between">
+      <span class="text-[12px] text-[#5E4D40]">Ketahanan Top-10 (S1–S10)</span>
+      <div class="size-[28px] rounded-[8px] bg-[#DCFCE7] flex items-center justify-center">
+        <img alt="" class="size-[15px]" src="{{ url_for('static', filename='icons/9d78b.svg') }}" />
+      </div>
+    </div>
+    <p class="text-[26px] font-bold leading-[32px] tracking-[-0.02em] text-[#221811]">{{ cohort_stats.min_top10_overlap
+      }} / {{ cohort_stats.top10_denom }}</p>
+    <p class="text-[12px] text-[#166534]">{{ 'Daftar Top-10 100% stabil di semua uji' if cohort_stats.min_top10_overlap
+      == cohort_stats.top10_denom else 'Overlap minimum Top-10 lintas skenario' }}</p>
+  </div>
+</div>
+
+<!-- Simulator Card -->
+<section class="warm-card p-[16px] flex flex-col gap-[12px]">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h2 class="text-[14px] font-semibold text-[#221811]">Simulator Cepat What-If (±8% Pengaruh Kriteria)</h2>
+    <span id="sens-active-badge"
+      class="px-[10px] py-[4px] rounded-full bg-[#FFEDD5] border border-[#FDBA74] text-[#9A3412] text-[12px]">
+      Skenario Aktif: {{ active_scenario.name if active_scenario else 'S0 (Dasar)' }}
+    </span>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-[8px]">
+    {% for sc in scenarios %}
+    <button type="button" data-scen="{{ sc.id }}" onclick="selectSensitivityScenario('{{ sc.id }}')"
+      class="sens-pill px-[10px] py-[4px] rounded-full text-[12px] transition-colors cursor-pointer {{ 'bg-[#7C441E] text-white' if (active_scenario and sc.id == active_scenario.id) else 'bg-[#F4EDE4] text-[#5E4D40] hover:bg-[#EDE2D5]' }}">
+      {{ sc.pill }}
+    </button>
+    {% endfor %}
+  </div>
+
+  <div id="sens-alert-box"
+    class="bg-[#FFEDD5] border border-[#FDBA74] rounded-[10px] px-[14px] py-[10px] flex items-start sm:items-center gap-[10px]">
+    <img alt="" class="size-[18px] shrink-0 mt-0.5 sm:mt-0" src="{{ url_for('static', filename='icons/05d63.svg') }}" />
+    <p id="sens-alert-text" class="text-[12px] leading-[17px] text-[#9A3412]">
+      {{ active_scenario.alert if active_scenario else '' }}
+    </p>
+  </div>
+</section>
+
+<!-- Scenario Table -->
+<div class="warm-card overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="w-full text-left border-collapse text-[12px]">
+      <thead>
+        <tr
+          class="bg-[#F4EDE4] border-b border-[#E8DDD0] text-[10px] font-bold tracking-[0.06em] text-[#5E4D40] uppercase">
+          <th class="py-[9px] px-[14px]">SKENARIO UJI</th>
+          <th class="py-[9px] px-[12px]">PERUBAHAN BOBOT</th>
+          <th class="py-[9px] px-[12px]">PEMIMPIN RANK #1</th>
+          <th class="py-[9px] px-[12px]">BERUBAH?</th>
+          <th class="py-[9px] px-[12px]">TOP-3 SAMA</th>
+          <th class="py-[9px] px-[14px]">STABILITAS TOP-10</th>
+        </tr>
+      </thead>
+      <tbody id="sens-table-body" data-paginate-tbody data-pager-id="sens-table-pager" data-page-size="6"
+        class="divide-y divide-[#E8DDD0]">
+        {% for sc in scenarios %}
+        <tr data-scen-row="{{ sc.id }}" onclick="selectSensitivityScenario('{{ sc.id }}')"
+          class="cursor-pointer transition-colors {{ 'bg-[#FFEDD5]' if sc.highlight else ('bg-[#FAF6F0]' if loop.index is even else 'bg-white') }} hover:bg-[#FBF2E8]">
+          <td class="py-[10px] px-[14px] font-medium text-[#221811] whitespace-nowrap">{{ sc.name }}</td>
+          <td class="py-[10px] px-[12px] text-[#221811] whitespace-nowrap">{{ sc.change }}</td>
+          <td class="py-[10px] px-[12px] text-[#221811] whitespace-nowrap">{{ sc.rank1 }}</td>
+          <td class="py-[10px] px-[12px] whitespace-nowrap">
+            {% if sc.highlight %}
+            <span class="px-[10px] py-[3px] rounded-full bg-[#FFEDD5] text-[#9A3412]">{{ sc.changed }}</span>
+            {% elif sc.changed == 'Dasar' %}
+            <span class="px-[10px] py-[3px] rounded-full bg-[#FBF2E8] text-[#7C441E]">{{ sc.changed }}</span>
+            {% else %}
+            <span class="px-[10px] py-[3px] rounded-full bg-[#DCFCE7] text-[#166534]">{{ sc.changed }}</span>
+            {% endif %}
+          </td>
+          <td class="py-[10px] px-[12px] text-[#221811] whitespace-nowrap">{{ sc.top3 }}</td>
+          <td class="py-[10px] px-[14px] whitespace-nowrap">
+            <span class="px-[10px] py-[3px] rounded-full bg-[#DCFCE7] text-[#166534]">{{ sc.top10 }}</span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div id="sens-table-pager"
+    class="px-[14px] py-[10px] border-t border-[#E8DDD0] bg-[#FAF6F0] flex flex-wrap items-center justify-between gap-2 text-[12px]">
+  </div>
+</div>
 {% endblock %}
 
 {% block scripts %}
-<script>
-  window.SENSITIVITY_SCENARIOS = {{ scenarios | tojson }};
-</script>
+<script id="sensitivity-scenarios-json" type="application/json">{{ scenarios | tojson }}</script>
 {% endblock %}

@@ -1,179 +1,197 @@
 {% extends "base.html" %}
 {% block title %}Dashboard Ringkasan — SPK UKM Pramuka{% endblock %}
 {% block page_title %}Dashboard Ringkasan Seleksi Ketua UKM{% endblock %}
-{% block page_subtitle %}Alur 2 (Tim Formatur / BPH): Ringkasan status bobot AHP, klasemen gabungan 1 calon Ketua UKM, dan penelusuran cepat.{% endblock %}
+{% block page_subtitle %}Alur 2 (Tim Formatur / BPH): Ringkasan status bobot AHP, klasemen gabungan 1 calon Ketua UKM,
+dan penelusuran cepat.{% endblock %}
 
 {% block header_actions %}
-  <a href="{{ url_for('ahp_priority') }}"
-     class="bg-white hover:bg-[#FAF6F0] border border-[#D5C3B0] text-[#221811] rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px]">
-    <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/83fe0.svg') }}" />
-    <span>1. Atur &amp; Kunci AHP</span>
-  </a>
-  <a href="{{ url_for('saw_ranking') }}"
-     class="bg-[#7C441E] hover:bg-[#633516] text-white rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px]">
-    <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/506f5.svg') }}" />
-    <span>2. Peringkat SAW</span>
-  </a>
+<a href="{{ url_for('ahp_priority') }}"
+  class="bg-white hover:bg-[#FAF6F0] border border-[#D5C3B0] text-[#221811] rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px]">
+  <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/83fe0.svg') }}" />
+  <span>Atur &amp; Kunci AHP</span>
+</a>
+<a href="{{ url_for('saw_ranking') }}"
+  class="bg-[#7C441E] hover:bg-[#633516] text-white rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px]">
+  <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/506f5.svg') }}" />
+  <span>Peringkat SAW</span>
+</a>
 {% endblock %}
 
 {% block content %}
-  <!-- 4 KPI Cards -->
-  <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-[14px]">
-    <div class="warm-card px-[18px] py-[16px] flex flex-col gap-[8px]">
-      <div class="flex items-center justify-between">
-        <span class="text-[12px] text-[#5E4D40]">Kandidat Dinilai</span>
-        <div class="size-[30px] rounded-[8px] bg-[#FBF2E8] flex items-center justify-center">
-          <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/8d8a9.svg') }}" />
-        </div>
+<!-- 4 KPI Cards -->
+<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-[14px]">
+  <div class="warm-card px-[18px] py-[16px] flex flex-col gap-[8px]">
+    <div class="flex items-center justify-between">
+      <span class="text-[12px] text-[#5E4D40]">Kandidat Dinilai</span>
+      <div class="size-[30px] rounded-[8px] bg-[#FBF2E8] flex items-center justify-center">
+        <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/8d8a9.svg') }}" />
       </div>
-      <p class="text-[26px] font-bold leading-[32px] tracking-[-0.02em] text-[#221811]">{{ meta.total_candidates }}</p>
-      <p class="text-[12px] text-[#7C441E]">Gabungan Putra &amp; Putri (2024–2025)</p>
     </div>
-
-    <div class="warm-card px-[18px] py-[16px] flex flex-col gap-[8px]">
-      <div class="flex items-center justify-between">
-        <span class="text-[12px] text-[#5E4D40]">Status Kunci Bobot AHP</span>
-        <div class="size-[30px] rounded-[8px] {{ 'bg-[#DCFCE7]' if ahp_locked else 'bg-[#FEF3C7]' }} flex items-center justify-center">
-          <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/' + ('30efc.svg' if ahp_locked else '4984b.svg')) }}" />
-        </div>
-      </div>
-      <p class="text-[26px] font-bold leading-[32px] tracking-[-0.02em] text-[#221811]">{{ 'TERKUNCI' if ahp_locked else 'BELUM' }}</p>
-      <p class="text-[12px] {{ 'text-[#166534]' if ahp_locked else 'text-[#9A3412]' }}">
-        CR {{ ahp.cr_pct }} ({{ 'Siap Hitung SAW' if ahp_locked else 'Kunci AHP dulu' }})
-      </p>
-    </div>
-
-    <div class="warm-card px-[18px] py-[16px] flex flex-col gap-[8px]">
-      <div class="flex items-center justify-between">
-        <span class="text-[12px] text-[#5E4D40]">Status Hitung SAW</span>
-        <div class="size-[30px] rounded-[8px] {{ 'bg-[#DCFCE7]' if saw_computed else 'bg-[#F4EDE4]' }} flex items-center justify-center">
-          <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/' + ('30efc.svg' if saw_computed else 'ef0ea.svg')) }}" />
-        </div>
-      </div>
-      <p class="text-[26px] font-bold leading-[32px] tracking-[-0.02em] text-[#221811]">{{ 'SELESAI' if saw_computed else 'MENUNGGU' }}</p>
-      <p class="text-[12px] text-[#5E4D40]">{{ '8 Besar siap ditinjau' if saw_computed else 'Tekan Hitung SAW di menu SAW' }}</p>
-    </div>
-
-    <div class="warm-card px-[18px] py-[16px] flex flex-col gap-[8px]">
-      <div class="flex items-center justify-between">
-        <span class="text-[12px] text-[#5E4D40]">Peringkat #1 Sementara</span>
-        <div class="size-[30px] rounded-[8px] bg-[#FEF3C7] flex items-center justify-center">
-          <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/99d76.svg') }}" />
-        </div>
-      </div>
-      {% if saw_computed and top_candidates %}
-        <p class="text-[26px] font-bold leading-[32px] tracking-[-0.02em] text-[#221811]">{{ top_candidates[0].score_100 }}</p>
-        <p class="text-[12px] text-[#7C441E]">{{ top_candidates[0].code }} • {{ top_candidates[0].name }}</p>
-      {% else %}
-        <p class="text-[26px] font-bold leading-[32px] tracking-[-0.02em] text-[#8C7A6B]">—</p>
-        <p class="text-[12px] text-[#8C7A6B]">Tampil setelah SAW diproses</p>
-      {% endif %}
-    </div>
+    <p class="text-[26px] font-bold leading-[32px] tracking-[-0.02em] text-[#221811]">{{ meta.total_candidates }}</p>
+    <p class="text-[12px] text-[#7C441E]">Gabungan Putra &amp; Putri (2024–2025)</p>
   </div>
 
-  <!-- 2-Column Middle Section -->
-  <div class="grid grid-cols-1 xl:grid-cols-2 gap-[16px]">
-    <!-- Left Card: Criteria Priority (5 Fixed Criteria) -->
-    <section class="warm-card p-[20px] flex flex-col gap-[14px]">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-[16px] font-semibold tracking-[-0.005em] text-[#221811]">Prioritas 5 Kriteria Tetap (AHP)</h2>
-        <span class="px-[10px] py-[4px] rounded-full {{ 'bg-[#DCFCE7] text-[#166534]' if ahp_locked else 'bg-[#FEF3C7] text-[#9A3412]' }} text-[12px]">
-          {{ 'Terkunci • CR ' + ahp.cr_pct if ahp_locked else 'Draf • CR ' + ahp.cr_pct }}
-        </span>
+  <div class="warm-card px-[18px] py-[16px] flex flex-col gap-[8px]">
+    <div class="flex items-center justify-between">
+      <span class="text-[12px] text-[#5E4D40]">Status Kunci Bobot AHP</span>
+      <div
+        class="size-[30px] rounded-[8px] {{ 'bg-[#DCFCE7]' if ahp_locked else 'bg-[#FEF3C7]' }} flex items-center justify-center">
+        <img alt="" class="size-[16px]"
+          src="{{ url_for('static', filename='icons/' + ('30efc.svg' if ahp_locked else '4984b.svg')) }}" />
       </div>
-      <p class="text-[12px] leading-[17px] text-[#5E4D40]">
-        Bobot 5 kriteria tetap (C1–C5). Atur dan kunci bobot AHP terlebih dahulu untuk mengaktifkan tombol Hitung SAW.
-      </p>
-
-      <div class="flex flex-col gap-[12px]">
-        {% for w in ahp.weight_cards_sorted %}
-        <div class="flex flex-col gap-[5px]">
-          <div class="flex items-center justify-between text-[12px]">
-            <span class="text-[#221811]">{{ w.code }} • {{ w.name }}</span>
-            <span class="font-medium text-[#7C441E]">{{ w.pct_short }}</span>
-          </div>
-          <div class="w-full h-[10px] rounded-full bg-[#F4EDE4] overflow-hidden">
-            <div class="h-full rounded-full" style="width: {{ w.bar_pct }}%; background-color: {{ w.bar_color }};"></div>
-          </div>
-        </div>
-        {% endfor %}
-      </div>
-
-      <div class="pt-2 flex flex-wrap items-center gap-[10px]">
-        <a href="{{ url_for('ahp_priority') }}"
-           class="bg-white hover:bg-[#FAF6F0] border border-[#D5C3B0] text-[#221811] rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px]">
-          <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/83fe0.svg') }}" />
-          <span>Atur &amp; Kunci Bobot AHP</span>
-        </a>
-        <a href="{{ url_for('audit_formula') }}"
-           class="bg-[#FEF3C7] hover:bg-[#FDE68A]/70 border border-[#F59E0B] text-[#7C441E] rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px]">
-          <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/ef0ea.svg') }}" />
-          <span>Audit Rumus Excel -&gt;</span>
-        </a>
-      </div>
-    </section>
-
-    <!-- Right Card: Merged Top 5 Candidate Leaderboard OR Gate Card -->
-    <section class="warm-card p-[20px] flex flex-col gap-[14px]">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-[16px] font-semibold tracking-[-0.005em] text-[#221811]">Top 5 Kandidat Ketua UKM (Gabungan Pa &amp; Pi)</h2>
-        <span class="px-[10px] py-[4px] rounded-full bg-[#FBF2E8] text-[#7C441E] text-[12px]">1 Peringkat Terpadu</span>
-      </div>
-
-      {% if saw_computed and top_candidates %}
-      <div class="bg-[#FAF6F0] border border-[#E8DDD0] rounded-[12px] px-[12px] py-[10px] flex flex-col gap-[9px]">
-        {% for c in top_candidates %}
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-[8px] min-w-0">
-            <span class="px-[9px] py-[3px] rounded-full text-[12px] shrink-0 {{ 'bg-[#FEF3C7] border border-[#F59E0B] text-[#9A3412]' if loop.index == 1 else 'bg-white border border-[#D5C3B0] text-[#5E4D40]' }}">
-              #{{ c.rank }}
-            </span>
-            <span class="text-[13px] font-medium text-[#221811] truncate">{{ c.code }} {{ c.name }}</span>
-            <span class="px-[7px] py-[1px] rounded-full text-[10px] shrink-0 {{ 'bg-[#E0F2FE] text-[#075985]' if c.unit_key == 'putra' else 'bg-[#FAE8FF] text-[#86198F]' }}">
-              {{ 'Pa' if c.unit_key == 'putra' else 'Pi' }}
-            </span>
-          </div>
-          <div class="flex items-center gap-[8px] shrink-0">
-            <span class="text-[14px] font-semibold text-[#7C441E]">{{ c.score_100 }}</span>
-            <a href="{{ url_for('saw_ranking', breakdown=c.code) }}"
-               class="px-[10px] py-[3px] rounded-full bg-white hover:bg-[#FEF3C7] border border-[#E5C7A8] text-[12px] text-[#7C441E]">
-              Breakdown
-            </a>
-          </div>
-        </div>
-        {% endfor %}
-      </div>
-      <div class="flex justify-end">
-        <a href="{{ url_for('plotting') }}" class="text-[13px] font-medium text-[#7C441E] hover:underline">
-          Kelola Shortlist 8 Besar Final -&gt;
-        </a>
-      </div>
-      {% else %}
-      <div class="flex-1 bg-[#FAF6F0] border border-dashed border-[#D5C3B0] rounded-[12px] p-5 flex flex-col items-center justify-center text-center gap-3">
-        <div class="size-[40px] rounded-[10px] bg-[#FEF3C7] flex items-center justify-center">
-          <img alt="" class="size-[20px]" src="{{ url_for('static', filename='icons/ef0ea.svg') }}" />
-        </div>
-        <div>
-          <p class="text-[14px] font-semibold text-[#221811]">
-            {{ 'Bobot AHP Terkunci — Siap Hitung SAW' if ahp_locked else 'Menunggu Penguncian Bobot AHP' }}
-          </p>
-          <p class="text-[12px] text-[#5E4D40] mt-1 max-w-[360px]">
-            {{ 'Klik tombol Hitung Peringkat SAW pada menu Peringkat SAW untuk memproses peringkat gabungan Putra & Putri.' if ahp_locked else 'Tentukan dan kunci bobot 5 kriteria di menu Prioritas & Kunci AHP terlebih dahulu.' }}
-          </p>
-        </div>
-        {% if ahp_locked %}
-        <form method="POST" action="{{ url_for('saw_compute') }}">
-          <button type="submit" class="bg-[#7C441E] hover:bg-[#633516] text-white rounded-[10px] px-[16px] py-[9px] text-[13px] font-medium cursor-pointer">
-            Hitung Peringkat SAW Sekarang
-          </button>
-        </form>
-        {% else %}
-        <a href="{{ url_for('ahp_priority') }}" class="bg-[#7C441E] hover:bg-[#633516] text-white rounded-[10px] px-[16px] py-[9px] text-[13px] font-medium">
-          Kunci Bobot AHP -&gt;
-        </a>
-        {% endif %}
-      </div>
-      {% endif %}
-    </section>
+    </div>
+    <p class="text-[26px] font-bold leading-[32px] tracking-[-0.02em] text-[#221811]">{{ 'TERKUNCI' if ahp_locked else
+      'BELUM' }}</p>
+    <p class="text-[12px] {{ 'text-[#166534]' if ahp_locked else 'text-[#9A3412]' }}">
+      CR {{ ahp.cr_pct }} ({{ 'Siap Hitung SAW' if ahp_locked else 'Kunci AHP dulu' }})
+    </p>
   </div>
+
+  <div class="warm-card px-[18px] py-[16px] flex flex-col gap-[8px]">
+    <div class="flex items-center justify-between">
+      <span class="text-[12px] text-[#5E4D40]">Status Hitung SAW</span>
+      <div
+        class="size-[30px] rounded-[8px] {{ 'bg-[#DCFCE7]' if saw_computed else 'bg-[#F4EDE4]' }} flex items-center justify-center">
+        <img alt="" class="size-[16px]"
+          src="{{ url_for('static', filename='icons/' + ('30efc.svg' if saw_computed else 'ef0ea.svg')) }}" />
+      </div>
+    </div>
+    <p class="text-[26px] font-bold leading-[32px] tracking-[-0.02em] text-[#221811]">{{ 'SELESAI' if saw_computed else
+      'MENUNGGU' }}</p>
+    <p class="text-[12px] text-[#5E4D40]">{{ '8 Besar siap ditinjau' if saw_computed else 'Tekan Hitung SAW di menu SAW'
+      }}</p>
+  </div>
+
+  <div class="warm-card px-[18px] py-[16px] flex flex-col gap-[8px]">
+    <div class="flex items-center justify-between">
+      <span class="text-[12px] text-[#5E4D40]">Peringkat #1 Sementara</span>
+      <div class="size-[30px] rounded-[8px] bg-[#FEF3C7] flex items-center justify-center">
+        <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/99d76.svg') }}" />
+      </div>
+    </div>
+    {% if saw_computed and top_candidates %}
+    <p class="text-[26px] font-bold leading-[32px] tracking-[-0.02em] text-[#221811]">{{ top_candidates[0].score_100 }}
+    </p>
+    <p class="text-[12px] text-[#7C441E]">{{ top_candidates[0].code }} • {{ top_candidates[0].name }}</p>
+    {% else %}
+    <p class="text-[26px] font-bold leading-[32px] tracking-[-0.02em] text-[#8C7A6B]">—</p>
+    <p class="text-[12px] text-[#8C7A6B]">Tampil setelah SAW diproses</p>
+    {% endif %}
+  </div>
+</div>
+
+<!-- 2-Column Middle Section -->
+<div class="grid grid-cols-1 xl:grid-cols-2 gap-[16px]">
+  <!-- Left Card: Criteria Priority (5 Fixed Criteria) -->
+  <section class="warm-card p-[20px] flex flex-col gap-[14px]">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-[16px] font-semibold tracking-[-0.005em] text-[#221811]">Prioritas 5 Kriteria Tetap (AHP)</h2>
+      <span
+        class="px-[10px] py-[4px] rounded-full {{ 'bg-[#DCFCE7] text-[#166534]' if ahp_locked else 'bg-[#FEF3C7] text-[#9A3412]' }} text-[12px]">
+        {{ 'Terkunci • CR ' + ahp.cr_pct if ahp_locked else 'Draf • CR ' + ahp.cr_pct }}
+      </span>
+    </div>
+    <p class="text-[12px] leading-[17px] text-[#5E4D40]">
+      Bobot 5 kriteria tetap (C1–C5). Atur dan kunci bobot AHP terlebih dahulu untuk mengaktifkan tombol Hitung SAW.
+    </p>
+
+    <div class="flex flex-col gap-[12px]">
+      {% for w in ahp.weight_cards_sorted %}
+      <div class="flex flex-col gap-[5px]">
+        <div class="flex items-center justify-between text-[12px]">
+          <span class="text-[#221811]">{{ w.code }} • {{ w.name }}</span>
+          <span class="font-medium text-[#7C441E]">{{ w.pct_short }}</span>
+        </div>
+        <div class="w-full h-[10px] rounded-full bg-[#F4EDE4] overflow-hidden">
+          <div class="h-full rounded-full" data-bar-width="{{ w.bar_pct }}%" data-bar-color="{{ w.bar_color }}"></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="pt-2 flex flex-wrap items-center gap-[10px]">
+      <a href="{{ url_for('ahp_priority') }}"
+        class="bg-white hover:bg-[#FAF6F0] border border-[#D5C3B0] text-[#221811] rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px]">
+        <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/83fe0.svg') }}" />
+        <span>Atur &amp; Kunci Bobot AHP</span>
+      </a>
+      <a href="{{ url_for('audit_formula') }}"
+        class="bg-[#FEF3C7] hover:bg-[#FDE68A]/70 border border-[#F59E0B] text-[#7C441E] rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px]">
+        <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/ef0ea.svg') }}" />
+        <span>Audit Rumus Excel -&gt;</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- Right Card: Merged Top 5 Candidate Leaderboard OR Gate Card -->
+  <section class="warm-card p-[20px] flex flex-col gap-[14px]">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-[16px] font-semibold tracking-[-0.005em] text-[#221811]">Top 5 Kandidat Ketua UKM (Gabungan Pa
+        &amp; Pi)</h2>
+      <span class="px-[10px] py-[4px] rounded-full bg-[#FBF2E8] text-[#7C441E] text-[12px]">1 Peringkat Terpadu</span>
+    </div>
+
+    {% if saw_computed and top_candidates %}
+    <div class="bg-[#FAF6F0] border border-[#E8DDD0] rounded-[12px] px-[12px] py-[10px] flex flex-col gap-[9px]">
+      {% for c in top_candidates %}
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-[8px] min-w-0">
+          <span
+            class="px-[9px] py-[3px] rounded-full text-[12px] shrink-0 {{ 'bg-[#FEF3C7] border border-[#F59E0B] text-[#9A3412]' if loop.index == 1 else 'bg-white border border-[#D5C3B0] text-[#5E4D40]' }}">
+            #{{ c.rank }}
+          </span>
+          <span class="text-[13px] font-medium text-[#221811] truncate">{{ c.code }} {{ c.name }}</span>
+          <span
+            class="px-[7px] py-[1px] rounded-full text-[10px] shrink-0 {{ 'bg-[#E0F2FE] text-[#075985]' if c.unit_key == 'putra' else 'bg-[#FAE8FF] text-[#86198F]' }}">
+            {{ 'Pa' if c.unit_key == 'putra' else 'Pi' }}
+          </span>
+        </div>
+        <div class="flex items-center gap-[8px] shrink-0">
+          <span class="text-[14px] font-semibold text-[#7C441E]">{{ c.score_100 }}</span>
+          <a href="{{ url_for('saw_ranking', breakdown=c.code) }}"
+            class="px-[10px] py-[3px] rounded-full bg-white hover:bg-[#FEF3C7] border border-[#E5C7A8] text-[12px] text-[#7C441E]">
+            Breakdown
+          </a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="flex justify-end">
+      <a href="{{ url_for('plotting') }}" class="text-[13px] font-medium text-[#7C441E] hover:underline">
+        Kelola Shortlist 8 Besar Final -&gt;
+      </a>
+    </div>
+    {% else %}
+    <div
+      class="flex-1 bg-[#FAF6F0] border border-dashed border-[#D5C3B0] rounded-[12px] p-5 flex flex-col items-center justify-center text-center gap-3">
+      <div class="size-[40px] rounded-[10px] bg-[#FEF3C7] flex items-center justify-center">
+        <img alt="" class="size-[20px]" src="{{ url_for('static', filename='icons/ef0ea.svg') }}" />
+      </div>
+      <div>
+        <p class="text-[14px] font-semibold text-[#221811]">
+          {{ 'Bobot AHP Terkunci — Siap Hitung SAW' if ahp_locked else 'Menunggu Penguncian Bobot AHP' }}
+        </p>
+        <p class="text-[12px] text-[#5E4D40] mt-1 max-w-[360px]">
+          {{ 'Klik tombol Hitung Peringkat SAW pada menu Peringkat SAW untuk memproses peringkat gabungan Putra &
+          Putri.' if ahp_locked else 'Tentukan dan kunci bobot 5 kriteria di menu Prioritas & Kunci AHP terlebih
+          dahulu.' }}
+        </p>
+      </div>
+      {% if ahp_locked %}
+      <form method="POST" action="{{ url_for('saw_compute') }}">
+        <button type="submit"
+          class="bg-[#7C441E] hover:bg-[#633516] text-white rounded-[10px] px-[16px] py-[9px] text-[13px] font-medium cursor-pointer">
+          Hitung Peringkat SAW Sekarang
+        </button>
+      </form>
+      {% else %}
+      <a href="{{ url_for('ahp_priority') }}"
+        class="bg-[#7C441E] hover:bg-[#633516] text-white rounded-[10px] px-[16px] py-[9px] text-[13px] font-medium">
+        Kunci Bobot AHP -&gt;
+      </a>
+      {% endif %}
+    </div>
+    {% endif %}
+  </section>
+</div>
 {% endblock %}

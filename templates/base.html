@@ -1,9 +1,11 @@
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>{% block title %}SPK Pemilihan Ketua UKM Pramuka{% endblock %}</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/logo-pramuka-upnvjt.png') }}" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -27,32 +29,36 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/pramuka-theme.css') }}" />
   {% block head_extra %}{% endblock %}
 </head>
+
 <body class="bg-[#FAF6F0] text-[#221811] font-sans antialiased">
   <div class="min-h-screen flex flex-col lg:flex-row">
     <!-- Mobile Top Bar -->
-    <div class="no-print lg:hidden bg-[#1F140E] text-[#FAF6F0] px-4 py-3 flex items-center justify-between border-b border-[#422E21]">
+    <div
+      class="no-print lg:hidden bg-[#1F140E] text-[#FAF6F0] px-4 py-3 flex items-center justify-between border-b border-[#422E21]">
       <div class="flex items-center gap-2.5">
-        <div class="size-[32px] rounded-[9px] bg-[#7C441E] border border-[#F59E0B] flex items-center justify-center shrink-0">
-          <img alt="" class="size-[18px]" src="{{ url_for('static', filename='icons/59b1b.svg') }}" />
-        </div>
+        <img alt="Logo Pramuka UPN Veteran Jawa Timur" class="size-[34px] object-contain shrink-0"
+          src="{{ url_for('static', filename='img/logo-pramuka-upnvjt.png') }}" />
         <div>
           <p class="text-[13px] font-semibold leading-tight text-[#FAF6F0]">SPK PRAMUKA</p>
           <p class="text-[11px] text-[#C8B6A6]">Racana • AHP–SAW</p>
         </div>
       </div>
-      <button type="button" onclick="toggleMobileSidebar()" class="px-3 py-1.5 rounded-[8px] bg-[#2E1F16] border border-[#5E4D40] text-[12px] font-medium text-[#FDE68A]">
+      <button type="button" onclick="toggleMobileSidebar()"
+        class="px-3 py-1.5 rounded-[8px] bg-[#2E1F16] border border-[#5E4D40] text-[12px] font-medium text-[#FDE68A]">
         Menu
       </button>
     </div>
 
     <!-- Left Espresso Bark Sidebar (248px matching Figma buildShell) -->
-    <aside id="app-sidebar" class="no-print hidden lg:flex lg:w-[248px] lg:min-h-screen lg:sticky lg:top-0 lg:h-screen bg-[#1F140E] flex-col justify-between pt-[18px] pb-[16px] px-[14px] shrink-0 z-30">
+    <aside id="app-sidebar"
+      class="no-print hidden lg:flex lg:w-[248px] lg:min-h-screen lg:sticky lg:top-0 lg:h-screen bg-[#1F140E] flex-col justify-between pt-[18px] pb-[16px] px-[14px] shrink-0 z-30">
       <div class="flex flex-col gap-[14px]">
         <!-- Brand Crest -->
-        <a href="{{ url_for('dashboard' if current_role == 'tim_formatur' else 'data_candidates') }}" class="flex items-center gap-[10px] pl-[6px] group">
-          <div class="size-[36px] rounded-[10px] bg-[#7C441E] border border-[#F59E0B] flex items-center justify-center shrink-0">
-            <img alt="Emblem Pramuka" class="size-[20px]" src="{{ url_for('static', filename='icons/59b1b.svg') }}" />
-          </div>
+        <a href="{{ url_for('dashboard' if current_role == 'tim_formatur' else 'data_candidates') }}"
+          class="flex items-center gap-[10px] pl-[4px] group">
+          <img alt="Logo Pramuka UPN Veteran Jawa Timur"
+            class="size-[42px] object-contain shrink-0 drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]"
+            src="{{ url_for('static', filename='img/logo-pramuka-upnvjt.png') }}" />
           <div class="leading-tight">
             <p class="text-[14px] font-semibold text-[#FAF6F0] leading-[20px]">SPK PRAMUKA</p>
             <p class="text-[12px] text-[#C8B6A6] leading-[17px]">Racana • AHP–SAW</p>
@@ -61,91 +67,119 @@
 
         <!-- Group 1: UMUM & DATA -->
         <div class="flex flex-col gap-[4px]">
-          <p class="px-[8px] pb-[4px] text-[10px] font-bold tracking-[0.06em] text-[#8C7A6B] uppercase">UMUM &amp; DATA</p>
+          <p class="px-[8px] pb-[4px] text-[10px] font-bold tracking-[0.06em] text-[#8C7A6B] uppercase">UMUM &amp; DATA
+          </p>
           {% if current_role == 'tim_formatur' %}
           <a href="{{ url_for('dashboard') }}"
-             class="flex items-center gap-[10px] px-[10px] py-[9px] rounded-[10px] text-[13px] font-medium transition-colors {{ 'bg-[#422E21] border border-[#F59E0B] text-white' if active_nav == 'dashboard' else 'text-[#C8B6A6] hover:bg-[#2E1F16] hover:text-[#FAF6F0]' }}">
-            <img alt="" class="size-[17px] shrink-0" src="{{ url_for('static', filename='icons/' + ('896e8.svg' if active_nav == 'dashboard' else '218a9.svg')) }}" />
+            class="flex items-center gap-[10px] px-[10px] py-[9px] rounded-[10px] text-[13px] font-medium transition-colors {{ 'bg-[#422E21] border border-[#F59E0B] text-white' if active_nav == 'dashboard' else 'text-[#C8B6A6] hover:bg-[#2E1F16] hover:text-[#FAF6F0]' }}">
+            <img alt="" class="size-[17px] shrink-0"
+              src="{{ url_for('static', filename='icons/' + ('896e8.svg' if active_nav == 'dashboard' else '218a9.svg')) }}" />
             <span>Dashboard Ringkasan</span>
           </a>
           {% endif %}
           <a href="{{ url_for('data_candidates') }}"
-             class="flex items-center gap-[10px] px-[10px] py-[9px] rounded-[10px] text-[13px] font-medium transition-colors {{ 'bg-[#422E21] border border-[#F59E0B] text-white' if active_nav == 'data' else 'text-[#C8B6A6] hover:bg-[#2E1F16] hover:text-[#FAF6F0]' }}">
-            <img alt="" class="size-[17px] shrink-0" src="{{ url_for('static', filename='icons/' + ('5026c.svg' if active_nav == 'data' else 'a6fff.svg')) }}" />
+            class="flex items-center gap-[10px] px-[10px] py-[9px] rounded-[10px] text-[13px] font-medium transition-colors {{ 'bg-[#422E21] border border-[#F59E0B] text-white' if active_nav == 'data' else 'text-[#C8B6A6] hover:bg-[#2E1F16] hover:text-[#FAF6F0]' }}">
+            <img alt="" class="size-[17px] shrink-0"
+              src="{{ url_for('static', filename='icons/' + ('5026c.svg' if active_nav == 'data' else 'a6fff.svg')) }}" />
             <span>Data Mentah &amp; Kriteria</span>
           </a>
           <a href="{{ url_for('guide') }}"
-             class="flex items-center gap-[10px] px-[10px] py-[9px] rounded-[10px] text-[13px] font-medium transition-colors {{ 'bg-[#422E21] border border-[#F59E0B] text-white' if active_nav == 'guide' else 'text-[#C8B6A6] hover:bg-[#2E1F16] hover:text-[#FAF6F0]' }}">
-            <img alt="" class="size-[17px] shrink-0" src="{{ url_for('static', filename='icons/' + ('book-open-active.svg' if active_nav == 'guide' else 'book-open.svg')) }}" />
+            class="flex items-center gap-[10px] px-[10px] py-[9px] rounded-[10px] text-[13px] font-medium transition-colors {{ 'bg-[#422E21] border border-[#F59E0B] text-white' if active_nav == 'guide' else 'text-[#C8B6A6] hover:bg-[#2E1F16] hover:text-[#FAF6F0]' }}">
+            <img alt="" class="size-[17px] shrink-0"
+              src="{{ url_for('static', filename='icons/' + ('book-open-active.svg' if active_nav == 'guide' else 'book-open.svg')) }}" />
             <span>Panduan Alur Sistem</span>
           </a>
         </div>
 
+        {% if current_role == 'operator_data' %}
+        <!-- Group 2 Role 1: KONTROL PRIVASI (SEMI-ADMIN) -->
+        <div class="flex flex-col gap-[4px]">
+          <p class="px-[8px] pb-[4px] text-[10px] font-bold tracking-[0.06em] text-[#8C7A6B] uppercase">SEMI-ADMIN PRIVASI</p>
+          <a href="{{ url_for('privacy_export') }}"
+            class="flex items-center gap-[10px] px-[10px] py-[9px] rounded-[10px] text-[13px] font-medium transition-colors {{ 'bg-[#422E21] border border-[#F59E0B] text-white' if active_nav == 'privacy' else 'text-[#C8B6A6] hover:bg-[#2E1F16] hover:text-[#FAF6F0]' }}">
+            <img alt="" class="size-[17px] shrink-0"
+              src="{{ url_for('static', filename='icons/' + ('05875.svg' if active_nav == 'privacy' else 'fed58.svg')) }}" />
+            <span>Mode Privasi Global</span>
+          </a>
+        </div>
+        {% endif %}
+
         {% if current_role == 'tim_formatur' %}
         <!-- Group 2: KEPUTUSAN SPK (KHUSUS ROLE 2 TIM FORMATUR / BPH) -->
         <div class="flex flex-col gap-[4px]">
-          <p class="px-[8px] pb-[4px] text-[10px] font-bold tracking-[0.06em] text-[#8C7A6B] uppercase">KEPUTUSAN SPK</p>
+          <p class="px-[8px] pb-[4px] text-[10px] font-bold tracking-[0.06em] text-[#8C7A6B] uppercase">KEPUTUSAN SPK
+          </p>
           <a href="{{ url_for('ahp_priority') }}"
-             class="flex items-center gap-[10px] px-[10px] py-[9px] rounded-[10px] text-[13px] font-medium transition-colors {{ 'bg-[#422E21] border border-[#F59E0B] text-white' if active_nav == 'ahp' else 'text-[#C8B6A6] hover:bg-[#2E1F16] hover:text-[#FAF6F0]' }}">
-            <img alt="" class="size-[17px] shrink-0" src="{{ url_for('static', filename='icons/' + ('6ebff.svg' if active_nav == 'ahp' else 'fab34.svg')) }}" />
-            <span>1. Prioritas &amp; Kunci AHP</span>
+            class="flex items-center gap-[10px] px-[10px] py-[9px] rounded-[10px] text-[13px] font-medium transition-colors {{ 'bg-[#422E21] border border-[#F59E0B] text-white' if active_nav == 'ahp' else 'text-[#C8B6A6] hover:bg-[#2E1F16] hover:text-[#FAF6F0]' }}">
+            <img alt="" class="size-[17px] shrink-0"
+              src="{{ url_for('static', filename='icons/' + ('6ebff.svg' if active_nav == 'ahp' else 'fab34.svg')) }}" />
+            <span>Prioritas &amp; Kunci AHP</span>
           </a>
           <a href="{{ url_for('saw_ranking') }}"
-             class="flex items-center gap-[10px] px-[10px] py-[9px] rounded-[10px] text-[13px] font-medium transition-colors {{ 'bg-[#422E21] border border-[#F59E0B] text-white' if active_nav == 'saw' else 'text-[#C8B6A6] hover:bg-[#2E1F16] hover:text-[#FAF6F0]' }}">
-            <img alt="" class="size-[17px] shrink-0" src="{{ url_for('static', filename='icons/' + ('64138.svg' if active_nav == 'saw' else '4c363.svg')) }}" />
-            <span>2. Peringkat SAW</span>
+            class="flex items-center gap-[10px] px-[10px] py-[9px] rounded-[10px] text-[13px] font-medium transition-colors {{ 'bg-[#422E21] border border-[#F59E0B] text-white' if active_nav == 'saw' else 'text-[#C8B6A6] hover:bg-[#2E1F16] hover:text-[#FAF6F0]' }}">
+            <img alt="" class="size-[17px] shrink-0"
+              src="{{ url_for('static', filename='icons/' + ('64138.svg' if active_nav == 'saw' else '4c363.svg')) }}" />
+            <span>Peringkat SAW</span>
           </a>
           <a href="{{ url_for('sensitivity') }}"
-             class="flex items-center gap-[10px] px-[10px] py-[9px] rounded-[10px] text-[13px] font-medium transition-colors {{ 'bg-[#422E21] border border-[#F59E0B] text-white' if active_nav == 'sens' else 'text-[#C8B6A6] hover:bg-[#2E1F16] hover:text-[#FAF6F0]' }}">
-            <img alt="" class="size-[17px] shrink-0" src="{{ url_for('static', filename='icons/' + ('2a2ff.svg' if active_nav == 'sens' else '9486b.svg')) }}" />
+            class="flex items-center gap-[10px] px-[10px] py-[9px] rounded-[10px] text-[13px] font-medium transition-colors {{ 'bg-[#422E21] border border-[#F59E0B] text-white' if active_nav == 'sens' else 'text-[#C8B6A6] hover:bg-[#2E1F16] hover:text-[#FAF6F0]' }}">
+            <img alt="" class="size-[17px] shrink-0"
+              src="{{ url_for('static', filename='icons/' + ('2a2ff.svg' if active_nav == 'sens' else '9486b.svg')) }}" />
             <span>Uji Sensitivitas</span>
           </a>
           <a href="{{ url_for('plotting') }}"
-             class="flex items-center gap-[10px] px-[10px] py-[9px] rounded-[10px] text-[13px] font-medium transition-colors {{ 'bg-[#422E21] border border-[#F59E0B] text-white' if active_nav == 'plot' else 'text-[#C8B6A6] hover:bg-[#2E1F16] hover:text-[#FAF6F0]' }}">
-            <img alt="" class="size-[17px] shrink-0" src="{{ url_for('static', filename='icons/' + ('9cc89.svg' if active_nav == 'plot' else '88785.svg')) }}" />
+            class="flex items-center gap-[10px] px-[10px] py-[9px] rounded-[10px] text-[13px] font-medium transition-colors {{ 'bg-[#422E21] border border-[#F59E0B] text-white' if active_nav == 'plot' else 'text-[#C8B6A6] hover:bg-[#2E1F16] hover:text-[#FAF6F0]' }}">
+            <img alt="" class="size-[17px] shrink-0"
+              src="{{ url_for('static', filename='icons/' + ('9cc89.svg' if active_nav == 'plot' else '88785.svg')) }}" />
             <span>Shortlist 8 Besar Final</span>
           </a>
         </div>
 
         <!-- Group 3: TRANSPARANSI & AUDIT -->
         <div class="flex flex-col gap-[4px]">
-          <p class="px-[8px] pb-[4px] text-[10px] font-bold tracking-[0.06em] text-[#8C7A6B] uppercase">TRANSPARANSI &amp; AUDIT</p>
+          <p class="px-[8px] pb-[4px] text-[10px] font-bold tracking-[0.06em] text-[#8C7A6B] uppercase">TRANSPARANSI
+            &amp; AUDIT</p>
           <a href="{{ url_for('audit_formula') }}"
-             class="flex items-center gap-[10px] px-[10px] py-[9px] rounded-[10px] text-[13px] font-medium transition-colors {{ 'bg-[#422E21] border border-[#F59E0B] text-white' if active_nav == 'audit' else 'bg-[#2E1F16] border border-[#5E4D40] text-[#FDE68A] hover:bg-[#422E21]' }}">
-            <img alt="" class="size-[17px] shrink-0" src="{{ url_for('static', filename='icons/' + ('38bad.svg' if active_nav == 'audit' else '4dbd4.svg')) }}" />
+            class="flex items-center gap-[10px] px-[10px] py-[9px] rounded-[10px] text-[13px] font-medium transition-colors {{ 'bg-[#422E21] border border-[#F59E0B] text-white' if active_nav == 'audit' else 'bg-[#2E1F16] border border-[#5E4D40] text-[#FDE68A] hover:bg-[#422E21]' }}">
+            <img alt="" class="size-[17px] shrink-0"
+              src="{{ url_for('static', filename='icons/' + ('38bad.svg' if active_nav == 'audit' else '4dbd4.svg')) }}" />
             <span>Audit Rumus AHP–SAW</span>
           </a>
-          <a href="{{ url_for('privacy_export') }}"
-             class="flex items-center gap-[10px] px-[10px] py-[9px] rounded-[10px] text-[13px] font-medium transition-colors {{ 'bg-[#422E21] border border-[#F59E0B] text-white' if active_nav == 'privacy' else 'text-[#C8B6A6] hover:bg-[#2E1F16] hover:text-[#FAF6F0]' }}">
-            <img alt="" class="size-[17px] shrink-0" src="{{ url_for('static', filename='icons/' + ('05875.svg' if active_nav == 'privacy' else 'fed58.svg')) }}" />
-            <span>Mode Privasi Global</span>
+          <a href="{{ url_for('export_open_xlsx') }}"
+            class="flex items-center gap-[10px] px-[10px] py-[9px] rounded-[10px] text-[13px] font-medium transition-colors text-[#C8B6A6] hover:bg-[#2E1F16] hover:text-[#FAF6F0]">
+            <img alt="" class="size-[17px] shrink-0 opacity-85"
+              src="{{ url_for('static', filename='icons/bb22e.svg') }}" />
+            <span>Ekspor Excel (.xlsx)</span>
           </a>
         </div>
         {% endif %}
       </div>
 
-      <!-- Bottom Active Role Card + Quick RBAC Switcher + Proper Logout Button -->
+      <!-- Bottom Active Role Card + Account Actions -->
       <div class="bg-[#2E1F16] border border-[#422E21] rounded-[12px] p-[11px] flex flex-col gap-[5px] mt-3">
         <span class="text-[10px] font-bold tracking-[0.06em] text-[#F59E0B] uppercase">SESI AKTIF</span>
         <p class="text-[13px] font-medium text-[#FAF6F0] leading-[19px]">{{ role_info.title }}</p>
         <p class="text-[12px] text-[#C8B6A6] leading-[17px]">Periode Musyawarah 2026</p>
-        <div class="pt-1.5 mt-0.5 border-t border-[#422E21] flex items-center gap-1.5 text-[11px]">
-          <span class="text-[#8C7A6B]">Uji Role:</span>
-          <a href="{{ url_for('switch_role', role_key='operator_data') }}" class="px-1.5 py-0.5 rounded {{ 'bg-[#7C441E] text-white font-medium' if current_role == 'operator_data' else 'text-[#C8B6A6] hover:text-white' }}">Role 1</a>
-          <a href="{{ url_for('switch_role', role_key='tim_formatur') }}" class="px-1.5 py-0.5 rounded {{ 'bg-[#7C441E] text-white font-medium' if current_role == 'tim_formatur' else 'text-[#C8B6A6] hover:text-white' }}">Role 2</a>
+        <div class="mt-2 flex flex-col gap-[6px]">
+          <a href="{{ url_for('change_password') }}" id="btn-change-password"
+            class="w-full flex items-center justify-center gap-[8px] py-[7px] px-[12px] rounded-[9px] text-[12px] font-medium transition-colors {{ 'bg-[#422E21] border border-[#F59E0B] text-white' if active_nav == 'password' else 'bg-[#2E1F16] hover:bg-[#422E21] border border-[#5E4D40] hover:border-[#F59E0B]/70 text-[#FDE68A]' }}">
+            <img alt="" class="size-[14px]" src="{{ url_for('static', filename='icons/80ac9.svg') }}" />
+            <span>Ganti Kata Sandi</span>
+          </a>
+          <a href="{{ url_for('logout') }}" id="btn-logout-proper"
+            class="w-full flex items-center justify-center gap-[8px] py-[7px] px-[12px] rounded-[9px] bg-[#1F140E] hover:bg-[#7C441E] border border-[#5E4D40] hover:border-[#F59E0B] text-[12px] font-medium text-[#FAF6F0] transition-colors">
+            <img alt="" class="size-[15px]" src="{{ url_for('static', filename='icons/logout.svg') }}" />
+            <span>Keluar Akun</span>
+          </a>
         </div>
-        <a href="{{ url_for('logout') }}" id="btn-logout-proper"
-           class="mt-1.5 w-full flex items-center justify-center gap-[8px] py-[8px] px-[12px] rounded-[9px] bg-[#1F140E] hover:bg-[#7C441E] border border-[#5E4D40] hover:border-[#F59E0B] text-[12px] font-medium text-[#FAF6F0] transition-colors">
-          <img alt="" class="size-[15px]" src="{{ url_for('static', filename='icons/logout.svg') }}" />
-          <span>Keluar Akun</span>
-        </a>
       </div>
     </aside>
 
     <!-- Main Workspace -->
     <main class="flex-1 min-w-0 flex flex-col bg-[#FAF6F0]">
       <!-- Top Header Bar -->
-      <header class="no-print bg-white border-b border-[#E8DDD0] px-6 lg:px-[28px] py-[16px] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <header
+        class="no-print bg-white border-b border-[#E8DDD0] px-6 lg:px-[28px] py-[16px] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 class="text-[22px] font-bold tracking-[-0.015em] text-[#221811] leading-[28px]">
             {% block page_title %}{% endblock %}
@@ -156,11 +190,19 @@
         </div>
         <div class="flex flex-wrap items-center gap-[10px] shrink-0">
           {% if privacy_anon and active_nav != 'privacy' %}
+          {% if current_role == 'operator_data' %}
           <a href="{{ url_for('privacy_export') }}"
-             class="inline-flex items-center gap-[6px] px-[10px] py-[6px] rounded-full bg-[#7C441E] text-white text-[12px] hover:bg-[#633516] transition-colors">
+            class="inline-flex items-center gap-[6px] px-[10px] py-[6px] rounded-full bg-[#7C441E] text-white text-[12px] hover:bg-[#633516] transition-colors">
             <img alt="" class="size-[13px]" src="{{ url_for('static', filename='icons/b4efe.svg') }}" />
             <span>Mode Anonim Aktif</span>
           </a>
+          {% else %}
+          <span
+            class="inline-flex items-center gap-[6px] px-[10px] py-[6px] rounded-full bg-[#7C441E] text-white text-[12px]">
+            <img alt="" class="size-[13px]" src="{{ url_for('static', filename='icons/b4efe.svg') }}" />
+            <span>Mode Anonim Aktif</span>
+          </span>
+          {% endif %}
           {% endif %}
           {% block header_actions %}{% endblock %}
         </div>
@@ -174,21 +216,18 @@
   </div>
 
   <!-- Toast Notification -->
-  <div id="ui-toast" class="no-print fixed bottom-5 right-5 z-50 hidden bg-[#1F140E] text-[#FAF6F0] border border-[#F59E0B] rounded-[12px] px-4 py-3 text-[13px] shadow-xl flex items-center gap-2.5">
-    <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/5ff9f.svg') }}" />
+  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% set flash_cat = messages[-1][0] if messages else 'success' %}
+  <div id="ui-toast" data-flash-msg="{{ messages[-1][1] if messages else '' }}"
+    class="no-print fixed bottom-5 right-5 z-50 hidden bg-[#1F140E] text-[#FAF6F0] border {{ 'border-[#FCA5A5]' if flash_cat == 'error' else 'border-[#F59E0B]' }} rounded-[12px] px-4 py-3 text-[13px] shadow-xl flex items-center gap-2.5">
+    <img alt="" class="size-[16px]"
+      src="{{ url_for('static', filename='icons/' + ('4d1c7.svg' if flash_cat == 'error' else '5ff9f.svg')) }}" />
     <span id="ui-toast-msg">Perubahan tersimpan.</span>
   </div>
+  {% endwith %}
 
   <script src="{{ url_for('static', filename='js/pramuka-ui.js') }}"></script>
-  {% with messages = get_flashed_messages(with_categories=true) %}
-    {% if messages %}
-    <script>
-      document.addEventListener('DOMContentLoaded', () => {
-        showToast({{ messages[-1][1] | tojson }});
-      });
-    </script>
-    {% endif %}
-  {% endwith %}
   {% block scripts %}{% endblock %}
 </body>
+
 </html>

@@ -1,116 +1,174 @@
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Masuk Portal SPK — Pemilihan Ketua UKM Pramuka</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/logo-pramuka-upnvjt.png') }}" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/pramuka-theme.css') }}" />
 </head>
+
 <body class="bg-[#FAF6F0] text-[#221811] font-sans antialiased">
   <div class="min-h-screen flex flex-col lg:flex-row">
-    <!-- Left Espresso Bark Hero Panel (800/1440 = 55.5%) -->
-    <section class="bg-[#1F140E] text-[#FAF6F0] lg:w-[55.5%] px-7 py-10 lg:px-[56px] lg:py-[48px] flex flex-col justify-between gap-10 shrink-0">
-      <div>
-        <span class="inline-flex items-center gap-[6px] px-[10px] py-[4px] rounded-full bg-[#2E1F16] border border-[#7C441E] text-[12px] text-[#FDE68A]">
-          <img alt="" class="size-[13px]" src="{{ url_for('static', filename='icons/803f9.svg') }}" />
-          <span>SPK HYBRIDA AHP–SAW • UKM PRAMUKA</span>
-        </span>
+    <!-- Left Textured Abstract Pramuka Hero Panel -->
+    <section
+      class="relative overflow-hidden bg-[#1F140E] text-[#FAF6F0] lg:w-[55.5%] px-8 py-12 lg:px-[60px] lg:py-[52px] flex flex-col justify-between gap-12 shrink-0 min-h-[340px] lg:min-h-screen">
+      <!-- Abstract Textured Scout Artwork Layer -->
+      <img alt="" aria-hidden="true"
+        class="pointer-events-none select-none absolute inset-0 size-full object-cover object-right-bottom opacity-95"
+        src="{{ url_for('static', filename='img/login-pramuka-hero.jpg') }}" />
+      <!-- Subtle Scrim for High-Contrast Foreground -->
+      <div aria-hidden="true"
+        class="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#1F140E]/70 via-[#1F140E]/25 to-[#1F140E]/55">
+      </div>
+      <div aria-hidden="true"
+        class="pointer-events-none absolute inset-x-0 bottom-0 h-[140px] bg-gradient-to-t from-[#1F140E]/85 to-transparent">
       </div>
 
-      <div class="flex flex-col gap-[18px]">
-        <div class="size-[64px] rounded-[18px] bg-[#7C441E] border-[1.5px] border-[#F59E0B] flex items-center justify-center shrink-0">
-          <img alt="Logo Api Unggun Pramuka" class="size-[34px]" src="{{ url_for('static', filename='icons/4d5a1.svg') }}" />
-        </div>
+      <!-- Top Spacer (keeps crest vertically balanced) -->
+      <div class="relative z-10 hidden lg:block h-[16px]"></div>
 
-        <h1 class="text-[26px] lg:text-[28px] font-bold leading-[34px] tracking-[-0.02em] text-[#FAF6F0] max-w-[620px]">
-          Seleksi Ketua UKM Pramuka yang Objektif, Terukur &amp; Ramah Pengurus
-        </h1>
+      <!-- Center Minimal Crest & Title -->
+      <div class="relative z-10 flex flex-col gap-[20px] max-w-[460px]">
+        <img alt="Logo Pramuka UPN Veteran Jawa Timur"
+          class="size-[96px] lg:size-[108px] object-contain shrink-0 drop-shadow-[0_8px_24px_rgba(0,0,0,0.65)]"
+          src="{{ url_for('static', filename='img/logo-pramuka-upnvjt.png') }}" />
 
-        <p class="text-[13px] leading-[19px] text-[#C8B6A6] max-w-[600px]">
-          Membantu Tim Formatur &amp; Bidang Giat Ops menyaring 106 kandidat angkatan 2024–2025 menuju plotting 10/4 Putra &amp; Putri tanpa perlu pusing membaca rumus mentah di layar kerja harian.
-        </p>
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-[14px] pt-1">
-          <div class="bg-[#2E1F16] border border-[#422E21] rounded-[14px] p-[16px] flex flex-col gap-[8px]">
-            <img alt="" class="size-[20px]" src="{{ url_for('static', filename='icons/99d76.svg') }}" />
-            <h2 class="text-[14px] font-semibold leading-[20px] text-[#FAF6F0]">Skor Bersih &amp; Jelas</h2>
-            <p class="text-[12px] leading-[17px] text-[#C8B6A6]">Hasil langsung terbaca + Breakdown opsional per calon</p>
-          </div>
-          <div class="bg-[#2E1F16] border border-[#422E21] rounded-[14px] p-[16px] flex flex-col gap-[8px]">
-            <img alt="" class="size-[20px]" src="{{ url_for('static', filename='icons/812d5.svg') }}" />
-            <h2 class="text-[14px] font-semibold leading-[20px] text-[#FAF6F0]">Menu Audit Khusus FP</h2>
-            <p class="text-[12px] leading-[17px] text-[#C8B6A6]">Langkah matriks 5×5 &amp; λ_maks terpisah rapi untuk verifikasi</p>
-          </div>
-          <div class="bg-[#2E1F16] border border-[#422E21] rounded-[14px] p-[16px] flex flex-col gap-[8px]">
-            <img alt="" class="size-[20px]" src="{{ url_for('static', filename='icons/15c75.svg') }}" />
-            <h2 class="text-[14px] font-semibold leading-[20px] text-[#FAF6F0]">Mode Privasi Sidang</h2>
-            <p class="text-[12px] leading-[17px] text-[#C8B6A6]">Samarkan nama menjadi A001–A106 saat rapat pleno</p>
-          </div>
+        <div class="flex flex-col gap-[10px]">
+          <h1 class="text-[28px] lg:text-[36px] font-bold leading-[1.18] tracking-[-0.025em] text-[#FAF6F0]">
+            SPK Pemilihan Ketua<br />UKM Pramuka
+          </h1>
+          <div class="w-[52px] h-[3px] rounded-full bg-[#F59E0B]"></div>
+          <p class="text-[14px] leading-[22px] text-[#E2D2C0] max-w-[390px]">
+            Seleksi objektif, transparan, dan terukur berbasis metode AHP–SAW.
+          </p>
         </div>
       </div>
 
-      <p class="text-[12px] text-[#8C7A6B]">
-        Stack Lokal Andal: Python Flask • SQLite • Tailwind CSS • OpenPyXL (Tanpa Biaya VPS)
+      <!-- Bottom Minimal Period -->
+      <p class="relative z-10 text-[11px] font-medium tracking-[0.1em] text-[#B8A28E] uppercase">
+        Musyawarah Besar &bull; Periode 2026
       </p>
     </section>
 
-    <!-- Right Warm Ivory Login Card -->
-    <section class="flex-1 flex items-center justify-center p-6 lg:p-10 bg-[#FAF6F0]">
-      <form method="POST" action="{{ url_for('login') }}" class="warm-card w-full max-w-[440px] p-[32px] flex flex-col gap-[20px]">
-        <div>
-          <h2 class="text-[22px] font-bold leading-[28px] tracking-[-0.015em] text-[#221811]">
-            Masuk Portal SPK Formatur
-          </h2>
-          <p class="text-[12px] leading-[17px] text-[#5E4D40] mt-1">
-            Pilih peran operasional sesuai struktur RBAC 2 Role UKM Pramuka.
-          </p>
-        </div>
+    <!-- Right Warm Textured Login Panel -->
+    <section
+      class="login-right-surface relative overflow-hidden flex-1 flex flex-col items-center justify-between px-6 py-10 lg:px-10 lg:py-[52px]">
+      <!-- Faint Compass Watermark Echoing Left Hero -->
+      <svg aria-hidden="true" viewBox="0 0 240 240" fill="none"
+        class="pointer-events-none select-none absolute -bottom-16 -right-16 size-[280px] text-[#7C441E] opacity-[0.06]">
+        <circle cx="120" cy="120" r="106" stroke="currentColor" stroke-width="1.2" />
+        <circle cx="120" cy="120" r="82" stroke="currentColor" stroke-width="0.9" stroke-dasharray="4 6" />
+        <path d="M120 18 L136 104 L222 120 L136 136 L120 222 L104 136 L18 120 L104 104 Z" stroke="currentColor"
+          stroke-width="1.2" />
+        <circle cx="120" cy="120" r="12" stroke="currentColor" stroke-width="1.2" />
+      </svg>
 
-        <input type="hidden" name="role" id="login-role-input" value="tim_formatur" />
+      <!-- Spacer to vertically balance card with left hero -->
+      <div class="hidden lg:block h-[24px]"></div>
 
-        <!-- Role Switcher Tabs -->
-        <div class="bg-[#F4EDE4] p-[4px] rounded-[12px] flex gap-[6px]">
-          <button type="button" id="btn-role-1" onclick="selectLoginRole('operator_data')"
-                  class="flex-1 py-[9px] rounded-[9px] text-[12px] text-[#5E4D40] font-normal transition-all cursor-pointer">
-            Role 1: Operator Data
+      <form method="POST" action="{{ url_for('login') }}"
+        class="relative z-10 w-full max-w-[448px] bg-white border border-[#E5D6C5] rounded-[16px] overflow-hidden login-card-elevated">
+        <div class="p-[30px] sm:p-[34px] flex flex-col gap-[20px]">
+          <div class="flex flex-col gap-[4px]">
+            <h2 class="text-[23px] font-bold leading-[29px] tracking-[-0.015em] text-[#221811]">
+              Masuk Portal SPK Formatur
+            </h2>
+            <p class="text-[12px] leading-[18px] text-[#5E4D40]">
+              Masuk sesuai akun peran Operator Data atau Tim Formatur.
+            </p>
+          </div>
+
+          {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+          <div class="bg-[#FEE2E2] border border-[#FCA5A5] text-[#991B1B] rounded-[10px] px-[12px] py-[9px] text-[12px]">
+            {{ messages[-1][1] }}
+          </div>
+          {% endif %}
+          {% endwith %}
+
+          <input type="hidden" name="role" id="login-role-input" value="tim_formatur" />
+
+          <!-- Role Switcher Tabs -->
+          <div class="bg-[#F4EDE4] p-[4px] rounded-[12px] border border-[#E8DDD0] flex gap-[6px]">
+            <button type="button" id="btn-role-1" onclick="selectLoginRole('operator_data')"
+              class="flex-1 py-[9px] rounded-[9px] text-[12px] text-[#5E4D40] font-normal transition-all cursor-pointer hover:text-[#221811]">
+              Role 1: Operator Data
+            </button>
+            <button type="button" id="btn-role-2" onclick="selectLoginRole('tim_formatur')"
+              class="flex-1 py-[9px] rounded-[9px] text-[13px] bg-[#7C441E] text-white font-medium shadow-sm transition-all cursor-pointer">
+              Role 2: Tim Formatur
+            </button>
+          </div>
+
+          <div class="flex flex-col gap-[14px]">
+            <div class="flex flex-col gap-[6px]">
+              <label for="login-username" class="text-[13px] font-medium text-[#221811]">Username Pengurus</label>
+              <div class="relative">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                  stroke-linecap="round" stroke-linejoin="round"
+                  class="pointer-events-none absolute left-[12px] top-1/2 -translate-y-1/2 size-[16px] text-[#8C7A6B]">
+                  <circle cx="12" cy="8" r="4" />
+                  <path d="M4 20c1.6-3.4 4.8-5 8-5s6.4 1.6 8 5" />
+                </svg>
+                <input id="login-username" name="username" type="text" value="formatur.ketua@racana"
+                  autocomplete="username"
+                  class="w-full bg-[#FAF6F0] border border-[#D5C3B0] rounded-[10px] pl-[38px] pr-[12px] py-[10px] text-[13px] text-[#221811] focus:outline-none focus:border-[#7C441E] focus:ring-2 focus:ring-[#7C441E]/15 transition-shadow" />
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-[6px]">
+              <label for="login-password" class="text-[13px] font-medium text-[#221811]">Kata Sandi</label>
+              <div class="relative">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                  stroke-linecap="round" stroke-linejoin="round"
+                  class="pointer-events-none absolute left-[12px] top-1/2 -translate-y-1/2 size-[16px] text-[#8C7A6B]">
+                  <rect x="4" y="11" width="16" height="10" rx="2" />
+                  <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                </svg>
+                <input id="login-password" name="password" type="password" value="pramuka2026"
+                  autocomplete="current-password"
+                  class="w-full bg-[#FAF6F0] border border-[#D5C3B0] rounded-[10px] pl-[38px] pr-[42px] py-[10px] text-[13px] text-[#221811] focus:outline-none focus:border-[#7C441E] focus:ring-2 focus:ring-[#7C441E]/15 transition-shadow" />
+                <button type="button" onclick="toggleLoginPassword(this)"
+                  aria-label="Tampilkan atau sembunyikan kata sandi"
+                  class="absolute right-[10px] top-1/2 -translate-y-1/2 p-1 rounded-[6px] text-[#8C7A6B] hover:text-[#7C441E] cursor-pointer transition-colors">
+                  <svg class="size-[17px]" data-eye-open viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                  <svg class="size-[17px] hidden" data-eye-closed viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-6.5 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94" />
+                    <path d="M9.9 4.24A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19" />
+                    <line x1="2" y1="2" x2="22" y2="22" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit"
+            class="w-full bg-[#7C441E] hover:bg-[#633516] text-white rounded-[10px] px-[14px] py-[11px] text-[13px] font-medium flex items-center justify-center gap-[8px] shadow-[0_8px_20px_-8px_rgba(124,68,30,0.55)] transition-all cursor-pointer">
+            <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/b3214.svg') }}" />
+            <span id="login-submit-label">Masuk ke Dashboard SPK</span>
           </button>
-          <button type="button" id="btn-role-2" onclick="selectLoginRole('tim_formatur')"
-                  class="flex-1 py-[9px] rounded-[9px] text-[13px] bg-[#7C441E] text-white font-medium transition-all cursor-pointer">
-            Role 2: Tim Formatur
-          </button>
-        </div>
 
-        <div class="flex flex-col gap-[6px]">
-          <label for="login-username" class="text-[13px] font-medium text-[#221811]">Username Pengurus</label>
-          <input id="login-username" name="username" type="text" value="formatur.ketua@racana"
-                 class="w-full bg-[#FAF6F0] border border-[#D5C3B0] rounded-[10px] px-[12px] py-[10px] text-[13px] text-[#221811] focus:outline-none focus:border-[#7C441E]" />
-        </div>
-
-        <div class="flex flex-col gap-[6px]">
-          <label for="login-password" class="text-[13px] font-medium text-[#221811]">Kata Sandi</label>
-          <input id="login-password" name="password" type="password" value="pramuka2026"
-                 class="w-full bg-[#FAF6F0] border border-[#D5C3B0] rounded-[10px] px-[12px] py-[10px] text-[13px] text-[#221811] focus:outline-none focus:border-[#7C441E]" />
-        </div>
-
-        <div class="bg-[#FBF2E8] border border-[#E5C7A8] rounded-[10px] px-[14px] py-[12px] flex flex-col gap-[4px]">
-          <p id="login-access-title" class="text-[13px] font-medium text-[#7C441E]">
-            Hak Akses Role 2 (Tim Formatur / BPH):
-          </p>
-          <p id="login-access-desc" class="text-[12px] leading-[17px] text-[#5E4D40]">
-            Atur prioritas AHP, tinjau peringkat SAW &amp; Breakdown per kandidat, uji sensitivitas, plotting 10/4 Pa–Pi, dan buka Menu Audit Rumus.
+          <p class="pt-3 border-t border-[#F0E6DA] text-center text-[11px] leading-[16px] text-[#8C7A6B]">
+            Ubah kata sandi akun Anda kapan saja melalui menu <strong class="text-[#5E4D40]">Sesi Aktif</strong>
+            setelah masuk.
           </p>
         </div>
-
-        <button type="submit"
-                class="w-full bg-[#7C441E] hover:bg-[#633516] text-white rounded-[10px] px-[14px] py-[10px] text-[13px] font-medium flex items-center justify-center gap-[8px] transition-colors cursor-pointer">
-          <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/b3214.svg') }}" />
-          <span>Masuk ke Dashboard SPK</span>
-        </button>
       </form>
+
+      <p class="relative z-10 text-[11px] font-medium tracking-[0.06em] text-[#8C7A6B] text-center mt-8 lg:mt-0">
+        &copy; 2026 UKM Pramuka UPN &ldquo;Veteran&rdquo; Jawa Timur
+      </p>
     </section>
   </div>
 
@@ -120,24 +178,33 @@
       const b1 = document.getElementById('btn-role-1');
       const b2 = document.getElementById('btn-role-2');
       const user = document.getElementById('login-username');
-      const title = document.getElementById('login-access-title');
-      const desc = document.getElementById('login-access-desc');
+      const submitLabel = document.getElementById('login-submit-label');
       input.value = role;
 
       if (role === 'operator_data') {
-        b1.className = 'flex-1 py-[9px] rounded-[9px] text-[13px] bg-[#7C441E] text-white font-medium transition-all cursor-pointer';
-        b2.className = 'flex-1 py-[9px] rounded-[9px] text-[12px] text-[#5E4D40] font-normal transition-all cursor-pointer';
+        b1.className = 'flex-1 py-[9px] rounded-[9px] text-[13px] bg-[#7C441E] text-white font-medium shadow-sm transition-all cursor-pointer';
+        b2.className = 'flex-1 py-[9px] rounded-[9px] text-[12px] text-[#5E4D40] font-normal transition-all cursor-pointer hover:text-[#221811]';
         user.value = 'giatops.admin@racana';
-        title.textContent = 'Hak Akses Role 1 (Operator Data — Tekpram & Giat Ops):';
-        desc.textContent = 'Input, ubah, dan hapus data mentah (absensi, proker, delegasi 5 tingkat, prestasi, SKU) lalu lihat hasil konversi kriteria C1–C5. Tanpa akses AHP/SAW.';
+        if (submitLabel) submitLabel.textContent = 'Masuk ke Data Mentah';
       } else {
-        b2.className = 'flex-1 py-[9px] rounded-[9px] text-[13px] bg-[#7C441E] text-white font-medium transition-all cursor-pointer';
-        b1.className = 'flex-1 py-[9px] rounded-[9px] text-[12px] text-[#5E4D40] font-normal transition-all cursor-pointer';
+        b2.className = 'flex-1 py-[9px] rounded-[9px] text-[13px] bg-[#7C441E] text-white font-medium shadow-sm transition-all cursor-pointer';
+        b1.className = 'flex-1 py-[9px] rounded-[9px] text-[12px] text-[#5E4D40] font-normal transition-all cursor-pointer hover:text-[#221811]';
         user.value = 'formatur.ketua@racana';
-        title.textContent = 'Hak Akses Role 2 (Tim Formatur / BPH):';
-        desc.textContent = 'Read-only data mentah & kriteria, atur lalu kunci bobot AHP, hitung peringkat SAW, tinjau Audit Excel, uji sensitivitas, dan tentukan 8 Besar Final.';
+        if (submitLabel) submitLabel.textContent = 'Masuk ke Dashboard SPK';
       }
+    }
+
+    function toggleLoginPassword(btnEl) {
+      const inp = document.getElementById('login-password');
+      if (!inp) return;
+      const isHidden = inp.type === 'password';
+      inp.type = isHidden ? 'text' : 'password';
+      const openIcon = btnEl.querySelector('[data-eye-open]');
+      const closedIcon = btnEl.querySelector('[data-eye-closed]');
+      if (openIcon) openIcon.classList.toggle('hidden', isHidden);
+      if (closedIcon) closedIcon.classList.toggle('hidden', !isHidden);
     }
   </script>
 </body>
+
 </html>

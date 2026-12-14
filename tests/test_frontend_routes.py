@@ -7,13 +7,17 @@ import re
 import openpyxl
 import pytest
 
-from app import app
+from app import create_app
 
 
 @pytest.fixture
-def client():
-    app.config["TESTING"] = True
-    with app.test_client() as c:
+def client(tmp_path):
+    db_file = tmp_path / "test_routes_spk.db"
+    test_app = create_app({
+        "TESTING": True,
+        "SQLALCHEMY_DATABASE_URI": f"sqlite:///{db_file}",
+    })
+    with test_app.test_client() as c:
         yield c
 
 
@@ -49,7 +53,18 @@ def test_static_svg_assets_complete():
 def test_unauthenticated_redirects_to_login(client):
     assert client.get("/").status_code == 302
     assert client.get("/dashboard").status_code == 302
-    assert client.get("/login").status_code == 200
+    assert client.get("/switch-role/tim_formatur").status_code == 404
+    login_res = client.get("/login")
+    assert login_res.status_code == 200
+    login_html = login_res.data.decode("utf-8")
+    assert "logo-pramuka-upnvjt.png" in login_html
+    assert "login-right-surface" in login_html
+    assert "toggleLoginPassword" in login_html
+    assert "bg-gradient-to-r" not in login_html
+    assert "Portal Pengurus" not in login_html
+    assert "Racana UPN" not in login_html
+    assert "Hak Akses Role" not in login_html
+    assert client.get("/ganti-password").status_code == 302
 
 
 def test_role1_operator_isolation_dual_tables_and_raw_template(client):
@@ -62,13 +77,47 @@ def test_role1_operator_isolation_dual_tables_and_raw_template(client):
     html = data_res.data.decode("utf-8")
     assert "section-raw-table" in html
     assert "section-criteria-table" in html
+    assert "raw-table-pager" in html
+    assert "criteria-table-pager" in html
+    assert "raw-select-all" in html
+    assert "raw-row-checkbox" in html
+    assert "raw-bulk-bar" in html
+    assert "raw-select-all-matching-btn" not in html
+    assert "Batal pilih" not in html
+    assert "Duplikat NPM" not in html
+    assert "Cek Angkatan" not in html
+    assert "Cek Angk." not in html
+    assert "Status: Perlu Verifikasi" in html
+    assert "/data/bulk-delete" in html
+    assert "raw-preview-pill" not in html
+    assert "Otomatis dihitung oleh sistem dari Data Mentah:" not in html
+    assert '<option value="Duplikat NPM">' not in html
+    assert '<option value="Cek Angk. \'23">' not in html
+    assert '<option value="Sah &amp; Lengkap">' in html
+    assert '<option value="Perlu Verifikasi">' in html
     assert "openCandidateCreateModal" in html
     assert "/data/template.xlsx" in html
     assert "Keluar Akun" in html
+    assert "Uji Role:" not in html
+    assert "logo-pramuka-upnvjt.png" in html
 
-    assert client.get("/panduan").status_code == 200
+    guide_r1 = client.get("/panduan")
+    assert guide_r1.status_code == 200
+    guide_r1_html = guide_r1.data.decode("utf-8")
+    assert "PERSIAPAN EXCEL RAW" in guide_r1_html
+    assert "SHORTLIST 8 BESAR FINAL" not in guide_r1_html
+    assert "guide-tab-role" not in guide_r1_html
 
-    # Role 1 dilarang melihat AHP, SAW, Audit, Sensitivitas, Plotting, Privasi, Ringkasan
+    # Role 1 Semi-Admin Privasi boleh mengakses /privacy (tanpa skor SAW & tanpa link ekspor hasil .xlsx)
+    priv_r1 = client.get("/privacy")
+    assert priv_r1.status_code == 200
+    priv_r1_html = priv_r1.data.decode("utf-8")
+    assert "Semi-Admin Role 1" in priv_r1_html
+    assert priv_r1_html.count("SEMI-ADMIN PRIVASI") == 1
+    assert "92,91" not in priv_r1_html
+    assert "/privacy/export.xlsx" not in priv_r1_html
+
+    # Role 1 dilarang melihat AHP, SAW, Audit, Sensitivitas, Plotting, Ringkasan, serta Ekspor Hasil Excel Terbuka
     for blocked in (
         "/dashboard",
         "/ahp",
@@ -76,7 +125,6 @@ def test_role1_operator_isolation_dual_tables_and_raw_template(client):
         "/audit",
         "/sensitivity",
         "/plotting",
-        "/privacy",
         "/privacy/export.xlsx",
     ):
         assert client.get(blocked).status_code == 403, f"Role 1 seharusnya diblokir dari {blocked}"
@@ -176,22 +224,116 @@ def test_role1_raw_crud_converts_to_criteria_and_role2_readonly(client):
     assert b"Bagus Uji Raw Diedit" in res_edit.data
     assert b"100,0%" in res_edit.data
 
-    # Switch ke Role 2 -> /data read-only, aksi tulis diblokir 403
-    client.get("/switch-role/tim_formatur")
+    # Switch ke Role 2 via login resmi -> /data read-only, aksi tulis diblokir 403
+    client.post(
+        "/login",
+        data={"role": "tim_formatur", "username": "formatur.ketua@racana", "password": "pramuka2026"},
+        follow_redirects=False,
+    )
     r2_data = client.get("/data")
     assert r2_data.status_code == 200
     assert b"Bagus Uji Raw Diedit" in r2_data.data
-    assert b"Mode Read-Only" in r2_data.data or b"Read-Only" in r2_data.data
+    assert b"Read-Only Tim Formatur" not in r2_data.data
+    assert b"openCandidateCreateModal" not in r2_data.data
+    assert b"AKSI DATA MENTAH" not in r2_data.data
+    assert b"raw-select-all" not in r2_data.data
+    assert b"raw-row-checkbox" not in r2_data.data
     assert client.post("/data/create", data={}).status_code == 403
     assert client.post("/data/A107/edit", data={}).status_code == 403
     assert client.post("/data/A107/delete").status_code == 403
+    assert client.post("/data/bulk-delete", data={"codes": ["A107"]}).status_code == 403
     assert client.get("/data/template.xlsx").status_code == 200
 
-    # Switch kembali ke Role 1 untuk membersihkan A107
-    client.get("/switch-role/operator_data")
+    # Login kembali ke Role 1 untuk membersihkan A107 serta menguji validasi status & bulk delete
+    client.post(
+        "/login",
+        data={"role": "operator_data", "username": "giatops.admin@racana", "password": "pramuka2026"},
+        follow_redirects=False,
+    )
+    res_bad_status = client.post(
+        "/data/create",
+        data={
+            "code": "A998",
+            "name": "Uji Status Invalid",
+            "npm": "24011019998",
+            "angkatan": "2024",
+            "unit": "Putra",
+            "status": "Duplikat NPM",
+            "raw_hadir": "10",
+            "raw_proker": "5",
+            "del_internal": "1",
+            "del_univ": "0",
+            "del_kwarcab": "0",
+            "del_kwarda": "0",
+            "del_kwarnas": "0",
+            "raw_prestasi": "Juara 3",
+            "raw_sku": "12",
+        },
+        follow_redirects=True,
+    )
+    assert b"A998" not in res_bad_status.data
+
     res_del = client.post("/data/A107/delete", follow_redirects=True)
     assert res_del.status_code == 200
     assert b"Bagus Uji Raw Diedit" not in client.get("/data").data
+
+    # Uji hapus massal (bulk delete) 2 kandidat baru sekaligus
+    for code, name, npm in (("A108", "Uji Massal Satu", "24011010801"), ("A109", "Uji Massal Dua", "24011010802")):
+        client.post(
+            "/data/create",
+            data={
+                "code": code,
+                "name": name,
+                "npm": npm,
+                "angkatan": "2024",
+                "unit": "Putri",
+                "status": "Perlu Verifikasi",
+                "raw_hadir": "8",
+                "raw_proker": "4",
+                "del_internal": "1",
+                "del_univ": "0",
+                "del_kwarcab": "0",
+                "del_kwarda": "0",
+                "del_kwarnas": "0",
+                "raw_prestasi": "Juara 2",
+                "raw_sku": "10",
+            },
+            follow_redirects=True,
+        )
+    bulk_check = client.get("/data").data
+    assert b"Uji Massal Satu" in bulk_check and b"Uji Massal Dua" in bulk_check
+
+    bulk_res = client.post("/data/bulk-delete", data={"codes": ["A108", "A109"]}, follow_redirects=True)
+    assert bulk_res.status_code == 200
+    assert b"2 kandidat terpilih telah dihapus" in bulk_res.data
+    after_bulk = client.get("/data").data
+    assert b"Uji Massal Satu" not in after_bulk and b"Uji Massal Dua" not in after_bulk
+
+    # Regression: Operator Data mengedit A052 (Angkatan 2023) dari 'Perlu Verifikasi' -> 'Sah & Lengkap' langsung tersimpan
+    assert b"3 Data" in after_bulk
+    res_a052 = client.post(
+        "/data/A052/edit",
+        data={
+            "name": "Nur Lissa Lilin Syafaroh Anwar",
+            "npm": "23011010111",
+            "angkatan": "2023",
+            "unit": "Putri",
+            "status": "Sah & Lengkap",
+            "raw_hadir": "2",
+            "raw_proker": "1",
+            "del_internal": "0",
+            "del_univ": "1",
+            "del_kwarcab": "0",
+            "del_kwarda": "0",
+            "del_kwarnas": "0",
+            "raw_prestasi": "Tidak Ada / Peserta",
+            "raw_sku": "19",
+        },
+        follow_redirects=True,
+    )
+    assert res_a052.status_code == 200
+    assert b"2 Data" in res_a052.data
+    assert b"3 Data" not in res_a052.data
 
 
 def test_role2_ahp_lock_then_saw_compute_gate_and_audit_excel(client):
@@ -225,10 +367,17 @@ def test_role2_ahp_lock_then_saw_compute_gate_and_audit_excel(client):
     assert "saw-angkatan-filter" in saw_html
     assert 'data-unit-filter="putra"' in saw_html
     assert 'data-unit-filter="putri"' in saw_html
+    assert "saw-table-pager" in saw_html
     assert "%%" not in saw_html
     assert "++" not in saw_html
 
-    # Cek Audit sesuai Excel
+    # Panduan khusus Role 2 saja (tanpa switcher / kartu Role 1)
+    guide_r2_html = client.get("/panduan").data.decode("utf-8")
+    assert "SHORTLIST 8 BESAR FINAL" in guide_r2_html
+    assert "PERSIAPAN EXCEL RAW" not in guide_r2_html
+    assert "guide-tab-role" not in guide_r2_html
+
+    # Cek Audit sesuai Excel + pager ketiga tabel
     audit_html = client.get("/audit").data.decode("utf-8")
     assert "PERHITUNGAN AHP" in audit_html
     assert "Matriks Perbandingan Berpasangan" in audit_html
@@ -236,6 +385,10 @@ def test_role2_ahp_lock_then_saw_compute_gate_and_audit_excel(client):
     assert "Tabel Random Index (RI)" in audit_html
     assert "PERHITUNGAN SAW" in audit_html
     assert "Matriks Keputusan Awal (X)" in audit_html
+    assert "audit-x-pager" in audit_html
+    assert "audit-r-pager" in audit_html
+    assert "audit-wr-pager" in audit_html
+    assert "sens-table-pager" in client.get("/sensitivity").data.decode("utf-8")
     assert "Matriks Normalisasi" in audit_html
     assert "Perkalian Terbobot" in audit_html
     assert "%%" not in audit_html
@@ -250,27 +403,31 @@ def test_role2_ahp_lock_then_saw_compute_gate_and_audit_excel(client):
     assert "Status: Pleno Siap Ditetapkan" not in plot_html
     assert "Tahap 5: 10 Putra" not in plot_html
     assert "0 Putra + 0 Putri" not in plot_html
+    assert "plotting-table-pager" in plot_html
     assert plot_html.count('data-top8="true"') == 8
 
-    # Reset gate kembali via unlock agar bersih
+    # Reset gate kembali via unlock agar bersih & pastikan Role 2 diblokir dari kontrol privasi Role 1
+    assert client.get("/privacy").status_code == 403
+    assert client.post("/privacy/toggle", data={}).status_code == 403
     client.post("/ahp/unlock", follow_redirects=True)
 
 
-def test_global_privacy_masks_web_but_xlsx_stays_open(client):
+def test_role1_semi_admin_privacy_masks_role1_and_role2_while_xlsx_stays_open(client):
+    # Pastikan kondisi awal non-anonim pada Role 2
     _login_and_unlock_saw(client)
+    saw_public = client.get("/saw").data.decode("utf-8")
+    assert "Aditya Dwi Ferdianto" in saw_public
+    assert "A065" in saw_public
 
+    # Role 1 (Semi-Admin Privasi) mengaktifkan Mode Anonim Global & Sembunyikan NPM
+    client.post("/login", data={"role": "operator_data"}, follow_redirects=False)
     priv_html = client.get("/privacy").data.decode("utf-8")
     assert "Berita Acara" not in priv_html
     assert "Sembunyikan Rumus Matematis" not in priv_html
     assert "%%" not in priv_html
     assert "&amp;amp;" not in priv_html
+    assert "/privacy/export.xlsx" not in priv_html
 
-    # Ambil satu nama asli yang pasti ada pada dataset saat non-anonim
-    saw_public = client.get("/saw").data.decode("utf-8")
-    assert "Aditya Dwi Ferdianto" in saw_public
-    assert "A065" in saw_public
-
-    # Aktifkan Mode Anonim Global via form checkbox
     res_on = client.post(
         "/privacy/toggle",
         data={"privacy_anon": "on", "privacy_hide_npm": "on"},
@@ -278,8 +435,16 @@ def test_global_privacy_masks_web_but_xlsx_stays_open(client):
     )
     assert res_on.status_code == 200
     assert b"Mode Anonim Pleno AKTIF" in res_on.data
+    assert "Aditya Dwi Ferdianto" not in client.get("/data").data.decode("utf-8")
+    assert "Kandidat A001" in client.get("/data").data.decode("utf-8")
 
-    # Di seluruh halaman web, nama tersamarkan jadi "Kandidat Axxx" & nama/NPM asli tidak bocor
+    # Logout lalu login sebagai Role 2 -> sensor dari Role 1 tetap berdampak global & tidak bisa dimatikan Role 2
+    client.get("/logout")
+    _login_and_unlock_saw(client)
+    assert client.get("/privacy").status_code == 403
+    assert client.post("/privacy/toggle", data={}).status_code == 403
+
+    # Di seluruh halaman Role 2, nama tersamarkan jadi "Kandidat Axxx" & nama/NPM asli tidak bocor
     for route in ("/dashboard", "/data", "/saw", "/audit", "/plotting", "/sensitivity"):
         html = client.get(route).data.decode("utf-8")
         assert "Aditya Dwi Ferdianto" not in html, f"Nama asli bocor di {route}"
@@ -288,7 +453,7 @@ def test_global_privacy_masks_web_but_xlsx_stays_open(client):
         if route in ("/dashboard", "/data", "/saw", "/audit", "/plotting"):
             assert "Kandidat A001" in html, f"Label anonim A001 tidak tampil di {route}"
 
-    # Ekspor .xlsx saat Mode Anonim AKTIF tetap TERBUKA (memuat nama asli & NPM!)
+    # Ekspor .xlsx oleh Role 2 saat Mode Anonim AKTIF tetap TERBUKA (memuat nama asli & NPM!)
     xlsx_res = client.get("/privacy/export.xlsx")
     assert xlsx_res.status_code == 200
     wb = openpyxl.load_workbook(io.BytesIO(xlsx_res.data))
@@ -305,6 +470,87 @@ def test_global_privacy_masks_web_but_xlsx_stays_open(client):
     assert "24012010288" in all_cells
     assert "A065" in all_cells
 
-    # Matikan Mode Anonim agar state bersih
-    client.post("/privacy/toggle", data={}, follow_redirects=True)
+    # Kembalikan state bersih via Role 1 (privasi off) & Role 2 (AHP unlock)
     client.post("/ahp/unlock", follow_redirects=True)
+    client.post(
+        "/login",
+        data={"role": "operator_data", "username": "giatops.admin@racana", "password": "pramuka2026"},
+        follow_redirects=False,
+    )
+    client.post("/privacy/toggle", data={}, follow_redirects=True)
+
+
+def test_change_password_for_both_roles(client):
+    # Role 1 (Operator Data)
+    client.post(
+        "/login",
+        data={"role": "operator_data", "username": "giatops.admin@racana", "password": "pramuka2026"},
+        follow_redirects=False,
+    )
+    page_r1 = client.get("/ganti-password")
+    assert page_r1.status_code == 200
+    page_r1_html = page_r1.data.decode("utf-8")
+    assert "Ganti Kata Sandi" in page_r1_html
+    assert "giatops.admin@racana" in page_r1_html
+    assert "bg-gradient-to-r" not in page_r1_html
+
+    # Validasi error: sandi lama salah, terlalu pendek, sama dengan lama, konfirmasi tidak cocok
+    assert client.post(
+        "/ganti-password",
+        data={"current_password": "salah", "new_password": "passwordBaru1", "confirm_password": "passwordBaru1"},
+    ).status_code == 400
+    assert client.post(
+        "/ganti-password",
+        data={"current_password": "pramuka2026", "new_password": "123", "confirm_password": "123"},
+    ).status_code == 400
+    assert client.post(
+        "/ganti-password",
+        data={"current_password": "pramuka2026", "new_password": "pramuka2026", "confirm_password": "pramuka2026"},
+    ).status_code == 400
+    assert client.post(
+        "/ganti-password",
+        data={"current_password": "pramuka2026", "new_password": "passwordBaru1", "confirm_password": "beda"},
+    ).status_code == 400
+
+    # Ganti berhasil -> sandi lama ditolak, sandi baru diterima, Role 2 tidak terpengaruh
+    ok_r1 = client.post(
+        "/ganti-password",
+        data={"current_password": "pramuka2026", "new_password": "operatorBaru2026", "confirm_password": "operatorBaru2026"},
+        follow_redirects=True,
+    )
+    assert ok_r1.status_code == 200
+    assert b"Kata sandi berhasil diperbarui" in ok_r1.data
+    client.get("/logout")
+
+    assert client.post(
+        "/login",
+        data={"role": "operator_data", "username": "giatops.admin@racana", "password": "pramuka2026"},
+    ).status_code == 401
+    assert client.post(
+        "/login",
+        data={"role": "operator_data", "username": "giatops.admin@racana", "password": "operatorBaru2026"},
+    ).status_code == 302
+    client.get("/logout")
+
+    # Role 2 (Tim Formatur) tetap memakai sandi lamanya dan bisa mengganti sandi sendiri
+    assert client.post(
+        "/login",
+        data={"role": "tim_formatur", "username": "formatur.ketua@racana", "password": "pramuka2026"},
+    ).status_code == 302
+    page_r2 = client.get("/ganti-password")
+    assert page_r2.status_code == 200
+    assert "formatur.ketua@racana" in page_r2.data.decode("utf-8")
+
+    ok_r2 = client.post(
+        "/ganti-password",
+        data={"current_password": "pramuka2026", "new_password": "formaturBaru2026", "confirm_password": "formaturBaru2026"},
+        follow_redirects=True,
+    )
+    assert ok_r2.status_code == 200
+    assert b"Kata sandi berhasil diperbarui" in ok_r2.data
+    client.get("/logout")
+
+    assert client.post(
+        "/login",
+        data={"role": "tim_formatur", "username": "formatur.ketua@racana", "password": "formaturBaru2026"},
+    ).status_code == 302

@@ -1,90 +1,232 @@
 {% extends "base.html" %}
 {% block title %}Audit Rumus AHP–SAW (Format Excel) — SPK UKM Pramuka{% endblock %}
 {% block page_title %}Menu Audit &amp; Tahapan Perhitungan AHP–SAW{% endblock %}
-{% block page_subtitle %}Penelusuran transparan langkah matematis persis kertas kerja Excel (PERHITUNGAN AHP &amp; PERHITUNGAN SAW) agar setiap angka dapat diverifikasi.{% endblock %}
+{% block page_subtitle %}Penelusuran transparan langkah matematis persis kertas kerja Excel (PERHITUNGAN AHP &amp;
+PERHITUNGAN SAW) agar setiap angka dapat diverifikasi.{% endblock %}
 
 {% block header_actions %}
-  <a href="{{ url_for('ahp_priority') }}"
-     class="bg-white hover:bg-[#FAF6F0] border border-[#D5C3B0] text-[#221811] rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px]">
-    <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/83fe0.svg') }}" />
-    <span>Kelola Bobot AHP</span>
-  </a>
-  <a href="{{ url_for('export_open_xlsx') }}"
-     class="bg-[#7C441E] hover:bg-[#633516] text-white rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px]">
-    <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/bb22e.svg') }}" />
-    <span>Ekspor Excel (.xlsx)</span>
-  </a>
+<a href="{{ url_for('ahp_priority') }}"
+  class="bg-white hover:bg-[#FAF6F0] border border-[#D5C3B0] text-[#221811] rounded-[10px] px-[14px] py-[9px] text-[13px] font-medium flex items-center gap-[8px]">
+  <img alt="" class="size-[16px]" src="{{ url_for('static', filename='icons/83fe0.svg') }}" />
+  <span>Kelola Bobot AHP</span>
+</a>
 {% endblock %}
 
 {% block content %}
-  <!-- Stage Pills Header Matching Figma 25:678 -->
-  <div class="warm-card px-[14px] py-[10px] flex flex-wrap items-center justify-between gap-2.5">
-    <div class="flex flex-wrap items-center gap-[6px]">
-      <button type="button" onclick="highlightAuditStage('ahp-mat', this)"
-              class="audit-tab px-[11px] py-[5px] rounded-full bg-[#7C441E] text-white text-[12px] cursor-pointer">
-        1. Pairwise &amp; Normalisasi AHP
-      </button>
-      <button type="button" onclick="highlightAuditStage('ahp-cr', this)"
-              class="audit-tab px-[11px] py-[5px] rounded-full bg-[#FBF2E8] border border-[#E5C7A8] text-[#7C441E] text-[12px] cursor-pointer">
-        2. Uji Konsistensi &amp; Tabel RI
-      </button>
-      <button type="button" onclick="highlightAuditStage('saw-trace', this)"
-              class="audit-tab px-[11px] py-[5px] rounded-full bg-[#FBF2E8] border border-[#E5C7A8] text-[#7C441E] text-[12px] cursor-pointer">
-        3. Matriks X &amp; Normalisasi R
-      </button>
-      <button type="button" onclick="highlightAuditStage('saw-score', this)"
-              class="audit-tab px-[11px] py-[5px] rounded-full bg-[#FBF2E8] border border-[#E5C7A8] text-[#7C441E] text-[12px] cursor-pointer">
-        4. Terbobot w&times;R &amp; Skor Vi
-      </button>
-    </div>
-
-    <div class="flex flex-wrap items-center gap-2">
-      <span class="px-[10px] py-[4px] rounded-full {{ 'bg-[#DCFCE7] border border-[#86EFAC] text-[#166534]' if ahp_locked else 'bg-[#FEF3C7] border border-[#F59E0B] text-[#9A3412]' }} text-[12px] font-medium">
-        {{ 'AHP Terkunci Sah' if ahp_locked else 'Draft AHP (Belum Dikunci)' }}
-      </span>
-      <span class="inline-flex items-center gap-[5px] px-[10px] py-[4px] rounded-full bg-[#DCFCE7] border border-[#86EFAC] text-[#166534] text-[12px] font-medium">
-        <img alt="" class="size-[13px]" src="{{ url_for('static', filename='icons/5ff9f.svg') }}" />
-        <span>CR = {{ ahp.cr_pct }}</span>
-      </span>
-    </div>
+<!-- Stage Pills Header Matching Figma 25:678 -->
+<div class="warm-card px-[14px] py-[10px] flex flex-wrap items-center justify-between gap-2.5">
+  <div class="flex flex-wrap items-center gap-[6px]">
+    <button type="button" onclick="highlightAuditStage('ahp-mat', this)"
+      class="audit-tab px-[11px] py-[5px] rounded-full bg-[#7C441E] text-white text-[12px] cursor-pointer">
+      1. Pairwise &amp; Normalisasi AHP
+    </button>
+    <button type="button" onclick="highlightAuditStage('ahp-cr', this)"
+      class="audit-tab px-[11px] py-[5px] rounded-full bg-[#FBF2E8] border border-[#E5C7A8] text-[#7C441E] text-[12px] cursor-pointer">
+      2. Uji Konsistensi &amp; Tabel RI
+    </button>
+    <button type="button" onclick="highlightAuditStage('saw-trace', this)"
+      class="audit-tab px-[11px] py-[5px] rounded-full bg-[#FBF2E8] border border-[#E5C7A8] text-[#7C441E] text-[12px] cursor-pointer">
+      3. Matriks X &amp; Normalisasi R
+    </button>
+    <button type="button" onclick="highlightAuditStage('saw-score', this)"
+      class="audit-tab px-[11px] py-[5px] rounded-full bg-[#FBF2E8] border border-[#E5C7A8] text-[#7C441E] text-[12px] cursor-pointer">
+      4. Terbobot w&times;R &amp; Skor Vi
+    </button>
   </div>
 
-  <!-- BAGIAN I: SHEET PERHITUNGAN AHP -->
-  <!-- 0. Referensi 5 Kriteria Tetap -->
+  <div class="flex flex-wrap items-center gap-2">
+    <span
+      class="px-[10px] py-[4px] rounded-full {{ 'bg-[#DCFCE7] border border-[#86EFAC] text-[#166534]' if ahp_locked else 'bg-[#FEF3C7] border border-[#F59E0B] text-[#9A3412]' }} text-[12px] font-medium">
+      {{ 'AHP Terkunci Sah' if ahp_locked else 'Draft AHP (Belum Dikunci)' }}
+    </span>
+    <span
+      class="inline-flex items-center gap-[5px] px-[10px] py-[4px] rounded-full bg-[#DCFCE7] border border-[#86EFAC] text-[#166534] text-[12px] font-medium">
+      <img alt="" class="size-[13px]" src="{{ url_for('static', filename='icons/5ff9f.svg') }}" />
+      <span>CR = {{ ahp.cr_pct }}</span>
+    </span>
+  </div>
+</div>
+
+<!-- BAGIAN I: SHEET PERHITUNGAN AHP -->
+<!-- 0. Referensi 5 Kriteria Tetap -->
+<section class="warm-card p-[18px] flex flex-col gap-[12px]">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <span class="text-[10px] font-bold uppercase tracking-[0.06em] text-[#7C441E]">BAGIAN I • SHEET: PERHITUNGAN
+        AHP</span>
+      <h2 class="text-[15px] font-semibold text-[#221811]">0. Referensi 5 Kriteria Tetap &amp; Bobot Hasil</h2>
+    </div>
+    <span class="px-[10px] py-[3px] rounded-full bg-[#F4EDE4] text-[#5E4D40] text-[11px] font-medium">5 Kriteria Tetap
+      (C1–C5)</span>
+  </div>
+
+  <div class="border border-[#E8DDD0] rounded-[12px] overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse text-[12px]">
+        <thead>
+          <tr
+            class="bg-[#F4EDE4] border-b border-[#E8DDD0] text-[10px] font-bold uppercase tracking-[0.06em] text-[#5E4D40]">
+            <th class="py-[9px] px-[12px]">KODE</th>
+            <th class="py-[9px] px-[12px]">NAMA KRITERIA</th>
+            <th class="py-[9px] px-[12px]">JENIS</th>
+            <th class="py-[9px] px-[12px]">ATURAN KONVERSI DATA MENTAH</th>
+            <th class="py-[9px] px-[12px] text-right">BOBOT (W)</th>
+            <th class="py-[9px] px-[12px] text-right">PERSENTASE</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[#E8DDD0]">
+          {% for cm in criteria_meta %}
+          {% set idx = loop.index0 %}
+          <tr class="{{ 'bg-[#FAF6F0]' if loop.index is even else 'bg-white' }}">
+            <td class="py-[8px] px-[12px] font-semibold text-[#7C441E]">{{ cm.code }}</td>
+            <td class="py-[8px] px-[12px] font-medium text-[#221811]">{{ cm.name }}</td>
+            <td class="py-[8px] px-[12px]">
+              <span class="px-[8px] py-[2px] rounded-full bg-[#DCFCE7] text-[#166534] text-[11px]">{{ cm.category
+                }}</span>
+            </td>
+            <td class="py-[8px] px-[12px] text-[#5E4D40]">{{ cm.raw_rule }}</td>
+            <td class="py-[8px] px-[12px] text-right font-mono font-medium text-[#221811]">{{
+              "%.4f"|format(ahp.res.weights[idx]) }}</td>
+            <td class="py-[8px] px-[12px] text-right font-semibold text-[#7C441E]">{{ "%.2f"|format(ahp.res.weights[idx]
+              * 100) }}%</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- 1 & 2. Pairwise Matrix + Normalized Matrix Side by Side -->
+<div id="stage-ahp-mat" class="grid grid-cols-1 xl:grid-cols-2 gap-[14px] rounded-[14px]">
+  <!-- 1. Pairwise Matrix -->
   <section class="warm-card p-[18px] flex flex-col gap-[12px]">
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <div>
-        <span class="text-[10px] font-bold uppercase tracking-[0.06em] text-[#7C441E]">BAGIAN I • SHEET: PERHITUNGAN AHP</span>
-        <h2 class="text-[15px] font-semibold text-[#221811]">0. Referensi 5 Kriteria Tetap &amp; Bobot Hasil</h2>
-      </div>
-      <span class="px-[10px] py-[3px] rounded-full bg-[#F4EDE4] text-[#5E4D40] text-[11px] font-medium">5 Kriteria Tetap (C1–C5)</span>
+      <h2 class="text-[15px] font-semibold text-[#221811]">1. Matriks Perbandingan Berpasangan (Saaty)</h2>
+      <span class="px-[9px] py-[3px] rounded-full bg-[#FBF2E8] text-[#7C441E] text-[11px]">Orde 5&times;5</span>
     </div>
-
     <div class="border border-[#E8DDD0] rounded-[12px] overflow-hidden">
       <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse text-[12px]">
+        <table class="w-full text-right border-collapse text-[12px] font-mono">
           <thead>
-            <tr class="bg-[#F4EDE4] border-b border-[#E8DDD0] text-[10px] font-bold uppercase tracking-[0.06em] text-[#5E4D40]">
-              <th class="py-[9px] px-[12px]">KODE</th>
-              <th class="py-[9px] px-[12px]">NAMA KRITERIA</th>
-              <th class="py-[9px] px-[12px]">JENIS</th>
-              <th class="py-[9px] px-[12px]">ATURAN KONVERSI DATA MENTAH</th>
-              <th class="py-[9px] px-[12px] text-right">BOBOT (W)</th>
-              <th class="py-[9px] px-[12px] text-right">PERSENTASE</th>
+            <tr
+              class="bg-[#F4EDE4] border-b border-[#E8DDD0] font-sans text-[10px] font-bold uppercase tracking-[0.06em] text-[#5E4D40]">
+              <th class="py-[9px] px-[10px] text-left">KRITERIA</th>
+              <th class="py-[9px] px-[8px]">C1</th>
+              <th class="py-[9px] px-[8px]">C2</th>
+              <th class="py-[9px] px-[8px]">C3</th>
+              <th class="py-[9px] px-[8px]">C4</th>
+              <th class="py-[9px] px-[10px]">C5</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-[#E8DDD0]">
-            {% for cm in criteria_meta %}
+            {% for row in ahp.res.pairwise %}
+            {% set outer_idx = loop.index %}
+            <tr class="{{ 'bg-[#FAF6F0]' if loop.index is even else 'bg-white' }}">
+              <td class="py-[8px] px-[10px] text-left font-sans font-semibold text-[#7C441E]">C{{ loop.index }}</td>
+              {% for val in row %}
+              <td
+                class="py-[8px] px-[8px] tabular-nums {{ 'bg-[#FBF2E8] font-bold text-[#221811]' if loop.index == outer_idx else 'text-[#5E4D40]' }}">
+                {{ "%.3f"|format(val) }}
+              </td>
+              {% endfor %}
+            </tr>
+            {% endfor %}
+            <tr class="bg-[#F4EDE4] border-t border-[#D5C3B0] font-bold text-[#221811]">
+              <td class="py-[8px] px-[10px] text-left font-sans text-[11px] uppercase">Total Kolom</td>
+              {% for tot in ahp.res.col_totals %}
+              <td class="py-[8px] px-[8px] tabular-nums">{{ "%.4f"|format(tot) }}</td>
+              {% endfor %}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Normalized Matrix & Eigenvector Weights -->
+  <section class="warm-card p-[18px] flex flex-col gap-[12px]">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-[15px] font-semibold text-[#221811]">2. Matriks Normalisasi &amp; Vektor Bobot (w)</h2>
+      <span class="px-[9px] py-[3px] rounded-full bg-[#F4EDE4] text-[#5E4D40] text-[11px]">Kolom &Sigma; = 1,0000</span>
+    </div>
+    <div class="border border-[#E8DDD0] rounded-[12px] overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-right border-collapse text-[12px] font-mono">
+          <thead>
+            <tr
+              class="bg-[#F4EDE4] border-b border-[#E8DDD0] font-sans text-[10px] font-bold uppercase tracking-[0.06em] text-[#5E4D40]">
+              <th class="py-[9px] px-[10px] text-left">KRITERIA</th>
+              <th class="py-[9px] px-[8px]">C1</th>
+              <th class="py-[9px] px-[8px]">C2</th>
+              <th class="py-[9px] px-[8px]">C3</th>
+              <th class="py-[9px] px-[8px]">C4</th>
+              <th class="py-[9px] px-[8px]">C5</th>
+              <th class="py-[9px] px-[10px] text-[#7C441E]">BOBOT (W)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#E8DDD0]">
+            {% for row in ahp.res.norm_matrix %}
+            {% set r_idx = loop.index0 %}
+            <tr class="{{ 'bg-[#FAF6F0]' if loop.index is even else 'bg-white' }}">
+              <td class="py-[8px] px-[10px] text-left font-sans font-semibold text-[#7C441E]">C{{ loop.index }}</td>
+              {% for val in row %}
+              <td class="py-[8px] px-[8px] tabular-nums text-[#5E4D40]">{{ "%.4f"|format(val) }}</td>
+              {% endfor %}
+              <td class="py-[8px] px-[10px] bg-[#FBF2E8] font-bold text-[#7C441E] tabular-nums">
+                {{ "%.4f"|format(ahp.res.weights[r_idx]) }}
+              </td>
+            </tr>
+            {% endfor %}
+            <tr class="bg-[#F4EDE4] border-t border-[#D5C3B0] font-bold text-[#221811]">
+              <td class="py-[8px] px-[10px] text-left font-sans text-[11px] uppercase" colspan="6">Total Bobot (&Sigma;
+                w<sub>i</sub>)</td>
+              <td class="py-[8px] px-[10px] text-[#7C441E]">1.0000</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- 3. Uji Konsistensi Matriks AHP (Matching Figma 25:678 Card Style) -->
+<div id="stage-ahp-cr" class="grid grid-cols-1 xl:grid-cols-3 gap-[14px] items-start rounded-[14px]">
+  <!-- Weighted Sum & Consistency Vector Table -->
+  <section class="warm-card xl:col-span-2 p-[18px] flex flex-col gap-[12px]">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-[15px] font-semibold text-[#221811]">3. Perkalian a<sub>ij</sub>&times;w<sub>j</sub>, Weighted Sum
+        &amp; Consistency Vector (CV)</h2>
+      <span class="px-[9px] py-[3px] rounded-full bg-[#FBF2E8] text-[#7C441E] text-[11px]">CV = WS / w</span>
+    </div>
+    <div class="border border-[#E8DDD0] rounded-[12px] overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-right border-collapse text-[12px] font-mono">
+          <thead>
+            <tr
+              class="bg-[#F4EDE4] border-b border-[#E8DDD0] font-sans text-[10px] font-bold uppercase tracking-[0.06em] text-[#5E4D40]">
+              <th class="py-[9px] px-[10px] text-left">BARIS</th>
+              <th class="py-[9px] px-[7px]">C1&middot;w1</th>
+              <th class="py-[9px] px-[7px]">C2&middot;w2</th>
+              <th class="py-[9px] px-[7px]">C3&middot;w3</th>
+              <th class="py-[9px] px-[7px]">C4&middot;w4</th>
+              <th class="py-[9px] px-[7px]">C5&middot;w5</th>
+              <th class="py-[9px] px-[9px]">WS</th>
+              <th class="py-[9px] px-[10px] text-[#7C441E]">CV</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#E8DDD0]">
+            {% for row in ahp.res.aw_matrix %}
             {% set idx = loop.index0 %}
             <tr class="{{ 'bg-[#FAF6F0]' if loop.index is even else 'bg-white' }}">
-              <td class="py-[8px] px-[12px] font-semibold text-[#7C441E]">{{ cm.code }}</td>
-              <td class="py-[8px] px-[12px] font-medium text-[#221811]">{{ cm.name }}</td>
-              <td class="py-[8px] px-[12px]">
-                <span class="px-[8px] py-[2px] rounded-full bg-[#DCFCE7] text-[#166534] text-[11px]">{{ cm.category }}</span>
-              </td>
-              <td class="py-[8px] px-[12px] text-[#5E4D40]">{{ cm.raw_rule }}</td>
-              <td class="py-[8px] px-[12px] text-right font-mono font-medium text-[#221811]">{{ "%.4f"|format(ahp.res.weights[idx]) }}</td>
-              <td class="py-[8px] px-[12px] text-right font-semibold text-[#7C441E]">{{ "%.2f"|format(ahp.res.weights[idx] * 100) }}%</td>
+              <td class="py-[8px] px-[10px] text-left font-sans font-semibold text-[#7C441E]">C{{ loop.index }}</td>
+              {% for val in row %}
+              <td class="py-[8px] px-[7px] tabular-nums text-[#5E4D40]">{{ "%.4f"|format(val) }}</td>
+              {% endfor %}
+              <td class="py-[8px] px-[9px] font-semibold text-[#221811] tabular-nums">{{
+                "%.4f"|format(ahp.res.weighted_sums[idx]) }}</td>
+              <td class="py-[8px] px-[10px] bg-[#FBF2E8] font-bold text-[#7C441E] tabular-nums">{{
+                "%.4f"|format(ahp.res.consistency_vectors[idx]) }}</td>
             </tr>
             {% endfor %}
           </tbody>
@@ -93,347 +235,251 @@
     </div>
   </section>
 
-  <!-- 1 & 2. Pairwise Matrix + Normalized Matrix Side by Side -->
-  <div id="stage-ahp-mat" class="grid grid-cols-1 xl:grid-cols-2 gap-[14px] rounded-[14px]">
-    <!-- 1. Pairwise Matrix -->
-    <section class="warm-card p-[18px] flex flex-col gap-[12px]">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-[15px] font-semibold text-[#221811]">1. Matriks Perbandingan Berpasangan (Saaty)</h2>
-        <span class="px-[9px] py-[3px] rounded-full bg-[#FBF2E8] text-[#7C441E] text-[11px]">Orde 5&times;5</span>
-      </div>
-      <div class="border border-[#E8DDD0] rounded-[12px] overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full text-right border-collapse text-[12px] font-mono">
-            <thead>
-              <tr class="bg-[#F4EDE4] border-b border-[#E8DDD0] font-sans text-[10px] font-bold uppercase tracking-[0.06em] text-[#5E4D40]">
-                <th class="py-[9px] px-[10px] text-left">KRITERIA</th>
-                <th class="py-[9px] px-[8px]">C1</th>
-                <th class="py-[9px] px-[8px]">C2</th>
-                <th class="py-[9px] px-[8px]">C3</th>
-                <th class="py-[9px] px-[8px]">C4</th>
-                <th class="py-[9px] px-[10px]">C5</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-[#E8DDD0]">
-              {% for row in ahp.res.pairwise %}
-              {% set outer_idx = loop.index %}
-              <tr class="{{ 'bg-[#FAF6F0]' if loop.index is even else 'bg-white' }}">
-                <td class="py-[8px] px-[10px] text-left font-sans font-semibold text-[#7C441E]">C{{ loop.index }}</td>
-                {% for val in row %}
-                <td class="py-[8px] px-[8px] tabular-nums {{ 'bg-[#FBF2E8] font-bold text-[#221811]' if loop.index == outer_idx else 'text-[#5E4D40]' }}">
-                  {{ "%.3f"|format(val) }}
-                </td>
-                {% endfor %}
-              </tr>
-              {% endfor %}
-              <tr class="bg-[#F4EDE4] border-t border-[#D5C3B0] font-bold text-[#221811]">
-                <td class="py-[8px] px-[10px] text-left font-sans text-[11px] uppercase">Total Kolom</td>
-                {% for tot in ahp.res.col_totals %}
-                <td class="py-[8px] px-[8px] tabular-nums">{{ "%.4f"|format(tot) }}</td>
-                {% endfor %}
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- 2. Normalized Matrix & Eigenvector Weights -->
-    <section class="warm-card p-[18px] flex flex-col gap-[12px]">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-[15px] font-semibold text-[#221811]">2. Matriks Normalisasi &amp; Vektor Bobot (w)</h2>
-        <span class="px-[9px] py-[3px] rounded-full bg-[#F4EDE4] text-[#5E4D40] text-[11px]">Kolom &Sigma; = 1,0000</span>
-      </div>
-      <div class="border border-[#E8DDD0] rounded-[12px] overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full text-right border-collapse text-[12px] font-mono">
-            <thead>
-              <tr class="bg-[#F4EDE4] border-b border-[#E8DDD0] font-sans text-[10px] font-bold uppercase tracking-[0.06em] text-[#5E4D40]">
-                <th class="py-[9px] px-[10px] text-left">KRITERIA</th>
-                <th class="py-[9px] px-[8px]">C1</th>
-                <th class="py-[9px] px-[8px]">C2</th>
-                <th class="py-[9px] px-[8px]">C3</th>
-                <th class="py-[9px] px-[8px]">C4</th>
-                <th class="py-[9px] px-[8px]">C5</th>
-                <th class="py-[9px] px-[10px] text-[#7C441E]">BOBOT (W)</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-[#E8DDD0]">
-              {% for row in ahp.res.norm_matrix %}
-              {% set r_idx = loop.index0 %}
-              <tr class="{{ 'bg-[#FAF6F0]' if loop.index is even else 'bg-white' }}">
-                <td class="py-[8px] px-[10px] text-left font-sans font-semibold text-[#7C441E]">C{{ loop.index }}</td>
-                {% for val in row %}
-                <td class="py-[8px] px-[8px] tabular-nums text-[#5E4D40]">{{ "%.4f"|format(val) }}</td>
-                {% endfor %}
-                <td class="py-[8px] px-[10px] bg-[#FBF2E8] font-bold text-[#7C441E] tabular-nums">
-                  {{ "%.4f"|format(ahp.res.weights[r_idx]) }}
-                </td>
-              </tr>
-              {% endfor %}
-              <tr class="bg-[#F4EDE4] border-t border-[#D5C3B0] font-bold text-[#221811]">
-                <td class="py-[8px] px-[10px] text-left font-sans text-[11px] uppercase" colspan="6">Total Bobot (&Sigma; w<sub>i</sub>)</td>
-                <td class="py-[8px] px-[10px] text-[#7C441E]">1.0000</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-  </div>
-
-  <!-- 3. Uji Konsistensi Matriks AHP (Matching Figma 25:678 Card Style) -->
-  <div id="stage-ahp-cr" class="grid grid-cols-1 xl:grid-cols-3 gap-[14px] items-start rounded-[14px]">
-    <!-- Weighted Sum & Consistency Vector Table -->
-    <section class="warm-card xl:col-span-2 p-[18px] flex flex-col gap-[12px]">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-[15px] font-semibold text-[#221811]">3. Perkalian a<sub>ij</sub>&times;w<sub>j</sub>, Weighted Sum &amp; Consistency Vector (CV)</h2>
-        <span class="px-[9px] py-[3px] rounded-full bg-[#FBF2E8] text-[#7C441E] text-[11px]">CV = WS / w</span>
-      </div>
-      <div class="border border-[#E8DDD0] rounded-[12px] overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full text-right border-collapse text-[12px] font-mono">
-            <thead>
-              <tr class="bg-[#F4EDE4] border-b border-[#E8DDD0] font-sans text-[10px] font-bold uppercase tracking-[0.06em] text-[#5E4D40]">
-                <th class="py-[9px] px-[10px] text-left">BARIS</th>
-                <th class="py-[9px] px-[7px]">C1&middot;w1</th>
-                <th class="py-[9px] px-[7px]">C2&middot;w2</th>
-                <th class="py-[9px] px-[7px]">C3&middot;w3</th>
-                <th class="py-[9px] px-[7px]">C4&middot;w4</th>
-                <th class="py-[9px] px-[7px]">C5&middot;w5</th>
-                <th class="py-[9px] px-[9px]">WS</th>
-                <th class="py-[9px] px-[10px] text-[#7C441E]">CV</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-[#E8DDD0]">
-              {% for row in ahp.res.aw_matrix %}
-              {% set idx = loop.index0 %}
-              <tr class="{{ 'bg-[#FAF6F0]' if loop.index is even else 'bg-white' }}">
-                <td class="py-[8px] px-[10px] text-left font-sans font-semibold text-[#7C441E]">C{{ loop.index }}</td>
-                {% for val in row %}
-                <td class="py-[8px] px-[7px] tabular-nums text-[#5E4D40]">{{ "%.4f"|format(val) }}</td>
-                {% endfor %}
-                <td class="py-[8px] px-[9px] font-semibold text-[#221811] tabular-nums">{{ "%.4f"|format(ahp.res.weighted_sums[idx]) }}</td>
-                <td class="py-[8px] px-[10px] bg-[#FBF2E8] font-bold text-[#7C441E] tabular-nums">{{ "%.4f"|format(ahp.res.consistency_vectors[idx]) }}</td>
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- Consistency Summary Box Matching Figma 25:678 -->
-    <section class="warm-card p-[18px] flex flex-col gap-[12px]">
-      <h2 class="text-[15px] font-semibold text-[#221811]">Uji Konsistensi Matriks AHP (Saaty)</h2>
-      <div class="bg-[#FAF6F0] border border-[#E8DDD0] rounded-[12px] p-[14px] flex flex-col gap-[8px] text-[12px]">
-        <div>
-          <p class="font-semibold text-[#7C441E]">Eigenvalue Maks (&lambda;<sub>maks</sub>)</p>
-          <p class="text-[#5E4D40] font-mono">&Sigma;(CV) / 5 = {{ ahp.lambda_str }}</p>
-        </div>
-        <div>
-          <p class="font-semibold text-[#7C441E]">Consistency Index (CI)</p>
-          <p class="text-[#5E4D40] font-mono">(&lambda;<sub>maks</sub> &minus; 5) / 4 = {{ ahp.ci_str }}</p>
-        </div>
-        <div>
-          <p class="font-semibold text-[#7C441E]">Random Index (RI, n = 5)</p>
-          <p class="text-[#5E4D40] font-mono">Tabel Saaty n=5 &rarr; RI = {{ ahp.ri_str }}</p>
-        </div>
-        <div>
-          <p class="font-semibold text-[#7C441E]">Consistency Ratio (CR)</p>
-          <p class="text-[#5E4D40] font-mono">CI / RI = {{ ahp.cr_str }} ({{ ahp.cr_pct }})</p>
-        </div>
-      </div>
-
-      <div class="{{ 'bg-[#DCFCE7] border-[#86EFAC] text-[#166534]' if ahp.res.is_consistent else 'bg-[#FEE2E2] border-[#FCA5A5] text-[#991B1B]' }} border rounded-[10px] px-[12px] py-[10px] flex items-center justify-between gap-2">
-        <span class="text-[13px] font-bold font-mono">CR = {{ ahp.cr_str }} &le; 0,10</span>
-        <span class="px-[9px] py-[2px] rounded-full bg-white text-[11px] font-bold">
-          {{ 'KONSISTEN & VALID' if ahp.res.is_consistent else 'REVISI AHP' }}
-        </span>
-      </div>
-
-      <!-- Tabel Random Index (RI) -->
-      <div class="border border-[#E8DDD0] rounded-[10px] overflow-hidden">
-        <div class="px-3 py-1.5 bg-[#F4EDE4] border-b border-[#E8DDD0] text-[10px] font-bold uppercase tracking-[0.06em] text-[#5E4D40]">
-          Tabel Random Index (RI) Saaty (n = 1..10)
-        </div>
-        <div class="grid grid-cols-5 text-center text-[11px] font-mono divide-x divide-[#E8DDD0]">
-          {% for n_val, ri_val in [(1,'0.00'),(2,'0.00'),(3,'0.58'),(4,'0.90'),(5,'1.12')] %}
-          <div class="py-1.5 {{ 'bg-[#FEF3C7] font-bold text-[#9A3412]' if n_val == 5 else 'bg-white text-[#5E4D40]' }}">
-            <div>n={{ n_val }}</div>
-            <div>{{ ri_val }}</div>
-          </div>
-          {% endfor %}
-        </div>
-        <div class="grid grid-cols-5 text-center text-[11px] font-mono divide-x divide-[#E8DDD0] border-t border-[#E8DDD0]">
-          {% for n_val, ri_val in [(6,'1.24'),(7,'1.32'),(8,'1.41'),(9,'1.45'),(10,'1.49')] %}
-          <div class="py-1.5 bg-white text-[#5E4D40]">
-            <div>n={{ n_val }}</div>
-            <div>{{ ri_val }}</div>
-          </div>
-          {% endfor %}
-        </div>
-      </div>
-    </section>
-  </div>
-
-  <!-- BAGIAN II: SHEET PERHITUNGAN SAW -->
-  <section id="stage-saw-trace" class="warm-card p-[18px] flex flex-col gap-[14px] rounded-[14px]">
-    <div class="flex flex-wrap items-center justify-between gap-2">
+  <!-- Consistency Summary Box Matching Figma 25:678 -->
+  <section class="warm-card p-[18px] flex flex-col gap-[12px]">
+    <h2 class="text-[15px] font-semibold text-[#221811]">Uji Konsistensi Matriks AHP (Saaty)</h2>
+    <div class="bg-[#FAF6F0] border border-[#E8DDD0] rounded-[12px] p-[14px] flex flex-col gap-[8px] text-[12px]">
       <div>
-        <span class="text-[10px] font-bold uppercase tracking-[0.06em] text-[#7C441E]">BAGIAN II • SHEET: PERHITUNGAN SAW</span>
-        <h2 class="text-[16px] font-semibold text-[#221811]">Matriks X, Normalisasi R = X / Max(X), Terbobot w&times;R, &amp; Nilai Vi</h2>
+        <p class="font-semibold text-[#7C441E]">Eigenvalue Maks (&lambda;<sub>maks</sub>)</p>
+        <p class="text-[#5E4D40] font-mono">&Sigma;(CV) / 5 = {{ ahp.lambda_str }}</p>
       </div>
-      {% if ahp_locked and saw_computed %}
-      <span class="px-[10px] py-[4px] rounded-full bg-[#FEF3C7] border border-[#F59E0B] text-[#9A3412] text-[12px] font-medium">
-        Formula: Vi = &Sigma;(w<sub>j</sub> &times; r<sub>ij</sub>) • {{ saw_pack.rows|length }} Kandidat
-      </span>
-      {% endif %}
+      <div>
+        <p class="font-semibold text-[#7C441E]">Consistency Index (CI)</p>
+        <p class="text-[#5E4D40] font-mono">(&lambda;<sub>maks</sub> &minus; 5) / 4 = {{ ahp.ci_str }}</p>
+      </div>
+      <div>
+        <p class="font-semibold text-[#7C441E]">Random Index (RI, n = 5)</p>
+        <p class="text-[#5E4D40] font-mono">Tabel Saaty n=5 &rarr; RI = {{ ahp.ri_str }}</p>
+      </div>
+      <div>
+        <p class="font-semibold text-[#7C441E]">Consistency Ratio (CR)</p>
+        <p class="text-[#5E4D40] font-mono">CI / RI = {{ ahp.cr_str }} ({{ ahp.cr_pct }})</p>
+      </div>
     </div>
 
-    {% if not ahp_locked %}
-    <div class="bg-[#FEE2E2]/60 border border-[#FCA5A5] rounded-[12px] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div>
-        <p class="text-[14px] font-semibold text-[#7F1D1D]">Audit SAW Menunggu Penguncian Bobot AHP</p>
-        <p class="text-[12px] text-[#991B1B] mt-0.5">Kunci bobot AHP terlebih dahulu di menu Prioritas AHP sebelum membangkitkan matriks normalisasi SAW.</p>
-      </div>
-      <a href="{{ url_for('ahp_priority') }}" class="shrink-0 bg-[#7C441E] hover:bg-[#633516] text-white rounded-[10px] px-4 py-2 text-[12px] font-medium">
-        Kunci Bobot AHP -&gt;
-      </a>
-    </div>
-
-    {% elif not saw_computed %}
-    <div class="bg-[#FBF2E8] border border-[#E5C7A8] rounded-[12px] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div>
-        <p class="text-[14px] font-semibold text-[#221811]">Bobot AHP Terkunci &mdash; Jalankan Perhitungan SAW</p>
-        <p class="text-[12px] text-[#5E4D40] mt-0.5">Klik tombol di samping untuk menampilkan Matriks X, Normalisasi R, Perkalian Terbobot w&times;R, dan Skor Akhir Vi.</p>
-      </div>
-      <form method="POST" action="{{ url_for('saw_compute') }}">
-        <button type="submit" class="shrink-0 bg-[#7C441E] hover:bg-[#633516] text-white rounded-[10px] px-4 py-2 text-[12px] font-semibold cursor-pointer">
-          Hitung Peringkat SAW Sekarang
-        </button>
-      </form>
-    </div>
-
-    {% else %}
-    <!-- Integrated Weight Strip -->
-    <div class="bg-[#FAF6F0] border border-[#E8DDD0] rounded-[12px] px-[14px] py-[10px] flex flex-wrap items-center justify-between gap-2 text-[12px]">
-      <span class="font-medium text-[#5E4D40]">Pembagi Max Benefit &amp; Bobot Aktif:</span>
-      <span class="text-[#7C441E] font-medium">
-        {% for wc in ahp.weight_cards %}{{ wc.code }} ({{ wc.pct }}){% if not loop.last %} | {% endif %}{% endfor %}
+    <div
+      class="{{ 'bg-[#DCFCE7] border-[#86EFAC] text-[#166534]' if ahp.res.is_consistent else 'bg-[#FEE2E2] border-[#FCA5A5] text-[#991B1B]' }} border rounded-[10px] px-[12px] py-[10px] flex items-center justify-between gap-2">
+      <span class="text-[13px] font-bold font-mono">CR = {{ ahp.cr_str }} &le; 0,10</span>
+      <span class="px-[9px] py-[2px] rounded-full bg-white text-[11px] font-bold">
+        {{ 'KONSISTEN & VALID' if ahp.res.is_consistent else 'REVISI AHP' }}
       </span>
     </div>
 
-    <!-- 1. Matriks Keputusan Awal (X) + MAX -->
-    <div class="flex flex-col gap-[6px]">
-      <h3 class="text-[13px] font-semibold text-[#221811]">1. Matriks Keputusan Awal (X) &amp; Nilai Maksimum (MAX)</h3>
-      <div class="border border-[#E8DDD0] rounded-[12px] overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full text-right border-collapse text-[12px]">
-            <thead>
-              <tr class="bg-[#F4EDE4] border-b border-[#E8DDD0] text-[10px] font-bold uppercase tracking-[0.06em] text-[#5E4D40]">
-                <th class="py-[9px] px-[12px] text-left">KODE &amp; KANDIDAT</th>
-                <th class="py-[9px] px-[10px]">C1 (%)</th>
-                <th class="py-[9px] px-[10px]">C2 (%)</th>
-                <th class="py-[9px] px-[10px]">C3 (SKOR)</th>
-                <th class="py-[9px] px-[10px]">C4 (1–5)</th>
-                <th class="py-[9px] px-[12px]">C5 (%)</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-[#E8DDD0]">
-              {% for r in saw_pack.rows %}
-              <tr class="{{ 'bg-[#FAF6F0]' if loop.index is even else 'bg-white' }}">
-                <td class="py-[8px] px-[12px] text-left font-medium text-[#221811]">{{ r.code }} • {{ r.name }}</td>
-                <td class="py-[8px] px-[10px] font-mono tabular-nums">{{ "%.2f"|format(r.x[0]) }}</td>
-                <td class="py-[8px] px-[10px] font-mono tabular-nums">{{ "%.2f"|format(r.x[1]) }}</td>
-                <td class="py-[8px] px-[10px] font-mono tabular-nums">{{ "%.0f"|format(r.x[2]) }}</td>
-                <td class="py-[8px] px-[10px] font-mono tabular-nums">{{ "%.0f"|format(r.x[3]) }}</td>
-                <td class="py-[8px] px-[12px] font-mono tabular-nums">{{ "%.2f"|format(r.x[4]) }}</td>
-              </tr>
-              {% endfor %}
-              <tr class="bg-[#FBF2E8] border-t border-[#D5C3B0] font-bold text-[#7C441E]">
-                <td class="py-[9px] px-[12px] text-left text-[11px] uppercase">MAX Kriteria (Pembagi Benefit)</td>
-                <td class="py-[9px] px-[10px] font-mono">{{ "%.2f"|format(saw_pack.max_vals[0]) }}</td>
-                <td class="py-[9px] px-[10px] font-mono">{{ "%.2f"|format(saw_pack.max_vals[1]) }}</td>
-                <td class="py-[9px] px-[10px] font-mono">{{ "%.2f"|format(saw_pack.max_vals[2]) }}</td>
-                <td class="py-[9px] px-[10px] font-mono">{{ "%.2f"|format(saw_pack.max_vals[3]) }}</td>
-                <td class="py-[9px] px-[12px] font-mono">{{ "%.2f"|format(saw_pack.max_vals[4]) }}</td>
-              </tr>
-            </tbody>
-          </table>
+    <!-- Tabel Random Index (RI) -->
+    <div class="border border-[#E8DDD0] rounded-[10px] overflow-hidden">
+      <div
+        class="px-3 py-1.5 bg-[#F4EDE4] border-b border-[#E8DDD0] text-[10px] font-bold uppercase tracking-[0.06em] text-[#5E4D40]">
+        Tabel Random Index (RI) Saaty (n = 1..10)
+      </div>
+      <div class="grid grid-cols-5 text-center text-[11px] font-mono divide-x divide-[#E8DDD0]">
+        {% for n_val, ri_val in [(1,'0.00'),(2,'0.00'),(3,'0.58'),(4,'0.90'),(5,'1.12')] %}
+        <div class="py-1.5 {{ 'bg-[#FEF3C7] font-bold text-[#9A3412]' if n_val == 5 else 'bg-white text-[#5E4D40]' }}">
+          <div>n={{ n_val }}</div>
+          <div>{{ ri_val }}</div>
         </div>
+        {% endfor %}
+      </div>
+      <div
+        class="grid grid-cols-5 text-center text-[11px] font-mono divide-x divide-[#E8DDD0] border-t border-[#E8DDD0]">
+        {% for n_val, ri_val in [(6,'1.24'),(7,'1.32'),(8,'1.41'),(9,'1.45'),(10,'1.49')] %}
+        <div class="py-1.5 bg-white text-[#5E4D40]">
+          <div>n={{ n_val }}</div>
+          <div>{{ ri_val }}</div>
+        </div>
+        {% endfor %}
       </div>
     </div>
-
-    <!-- 2. Matriks Normalisasi (R) -->
-    <div class="flex flex-col gap-[6px]">
-      <h3 class="text-[13px] font-semibold text-[#221811]">2. Matriks Normalisasi Benefit (R<sub>ij</sub> = X<sub>ij</sub> / MAX(X<sub>j</sub>))</h3>
-      <div class="border border-[#E8DDD0] rounded-[12px] overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full text-right border-collapse text-[12px]">
-            <thead>
-              <tr class="bg-[#F4EDE4] border-b border-[#E8DDD0] text-[10px] font-bold uppercase tracking-[0.06em] text-[#5E4D40]">
-                <th class="py-[9px] px-[12px] text-left">KODE &amp; KANDIDAT</th>
-                <th class="py-[9px] px-[10px]">R1 (C1)</th>
-                <th class="py-[9px] px-[10px]">R2 (C2)</th>
-                <th class="py-[9px] px-[10px]">R3 (C3)</th>
-                <th class="py-[9px] px-[10px]">R4 (C4)</th>
-                <th class="py-[9px] px-[12px]">R5 (C5)</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-[#E8DDD0]">
-              {% for r in saw_pack.rows %}
-              <tr class="{{ 'bg-[#FAF6F0]' if loop.index is even else 'bg-white' }}">
-                <td class="py-[8px] px-[12px] text-left font-medium text-[#221811]">{{ r.code }} • {{ r.name }}</td>
-                {% for rv in r.r %}
-                <td class="py-[8px] px-[10px] font-mono tabular-nums text-[#5E4D40]">{{ "%.4f"|format(rv) }}</td>
-                {% endfor %}
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <!-- 3. Perkalian Terbobot & Peringkat -->
-    <div id="stage-saw-score" class="flex flex-col gap-[6px] rounded-[12px]">
-      <h3 class="text-[13px] font-semibold text-[#221811]">3. Perkalian Terbobot (w<sub>j</sub> &times; R<sub>ij</sub>) &amp; Nilai Preferensi Akhir (V<sub>i</sub>)</h3>
-      <div class="border border-[#E8DDD0] rounded-[12px] overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full text-right border-collapse text-[12px]">
-            <thead>
-              <tr class="bg-[#F4EDE4] border-b border-[#E8DDD0] text-[10px] font-bold uppercase tracking-[0.06em] text-[#5E4D40]">
-                <th class="py-[9px] px-[10px] text-left">RANK</th>
-                <th class="py-[9px] px-[10px] text-left">KODE &amp; KANDIDAT</th>
-                <th class="py-[9px] px-[8px]">w1&middot;R1</th>
-                <th class="py-[9px] px-[8px]">w2&middot;R2</th>
-                <th class="py-[9px] px-[8px]">w3&middot;R3</th>
-                <th class="py-[9px] px-[8px]">w4&middot;R4</th>
-                <th class="py-[9px] px-[8px]">w5&middot;R5</th>
-                <th class="py-[9px] px-[10px] text-[#7C441E]">SKOR (VI)</th>
-                <th class="py-[9px] px-[10px]">SKOR (/100)</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-[#E8DDD0]">
-              {% for r in saw_pack.rows %}
-              <tr class="{{ 'bg-[#FBF2E8]' if r.rank <= 8 else ('bg-[#FAF6F0]' if loop.index is even else 'bg-white') }}">
-                <td class="py-[8px] px-[10px] text-left">
-                  <span class="px-[8px] py-[2px] rounded-full text-[11px] font-semibold {{ 'bg-[#FEF3C7] border border-[#F59E0B] text-[#9A3412]' if r.rank <= 8 else 'bg-[#F4EDE4] text-[#5E4D40]' }}">#{{ r.rank }}</span>
-                </td>
-                <td class="py-[8px] px-[10px] text-left font-medium text-[#221811]">{{ r.code }} • {{ r.name }}</td>
-                {% for wrv in r.wr %}
-                <td class="py-[8px] px-[8px] font-mono tabular-nums text-[#5E4D40]">{{ "%.4f"|format(wrv) }}</td>
-                {% endfor %}
-                <td class="py-[8px] px-[10px] font-mono font-bold text-[#7C441E] tabular-nums">{{ r.vi }}</td>
-                <td class="py-[8px] px-[10px] font-semibold text-[#221811] tabular-nums">{{ r.score_100 }}</td>
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-    {% endif %}
   </section>
+</div>
+
+<!-- BAGIAN II: SHEET PERHITUNGAN SAW -->
+<section id="stage-saw-trace" class="warm-card p-[18px] flex flex-col gap-[14px] rounded-[14px]">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <span class="text-[10px] font-bold uppercase tracking-[0.06em] text-[#7C441E]">BAGIAN II • SHEET: PERHITUNGAN
+        SAW</span>
+      <h2 class="text-[16px] font-semibold text-[#221811]">Matriks X, Normalisasi R = X / Max(X), Terbobot w&times;R,
+        &amp; Nilai Vi</h2>
+    </div>
+    {% if ahp_locked and saw_computed %}
+    <span
+      class="px-[10px] py-[4px] rounded-full bg-[#FEF3C7] border border-[#F59E0B] text-[#9A3412] text-[12px] font-medium">
+      Formula: Vi = &Sigma;(w<sub>j</sub> &times; r<sub>ij</sub>) • {{ saw_pack.rows|length }} Kandidat
+    </span>
+    {% endif %}
+  </div>
+
+  {% if not ahp_locked %}
+  <div
+    class="bg-[#FEE2E2]/60 border border-[#FCA5A5] rounded-[12px] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div>
+      <p class="text-[14px] font-semibold text-[#7F1D1D]">Audit SAW Menunggu Penguncian Bobot AHP</p>
+      <p class="text-[12px] text-[#991B1B] mt-0.5">Kunci bobot AHP terlebih dahulu di menu Prioritas AHP sebelum
+        membangkitkan matriks normalisasi SAW.</p>
+    </div>
+    <a href="{{ url_for('ahp_priority') }}"
+      class="shrink-0 bg-[#7C441E] hover:bg-[#633516] text-white rounded-[10px] px-4 py-2 text-[12px] font-medium">
+      Kunci Bobot AHP -&gt;
+    </a>
+  </div>
+
+  {% elif not saw_computed %}
+  <div
+    class="bg-[#FBF2E8] border border-[#E5C7A8] rounded-[12px] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div>
+      <p class="text-[14px] font-semibold text-[#221811]">Bobot AHP Terkunci &mdash; Jalankan Perhitungan SAW</p>
+      <p class="text-[12px] text-[#5E4D40] mt-0.5">Klik tombol di samping untuk menampilkan Matriks X, Normalisasi R,
+        Perkalian Terbobot w&times;R, dan Skor Akhir Vi.</p>
+    </div>
+    <form method="POST" action="{{ url_for('saw_compute') }}">
+      <button type="submit"
+        class="shrink-0 bg-[#7C441E] hover:bg-[#633516] text-white rounded-[10px] px-4 py-2 text-[12px] font-semibold cursor-pointer">
+        Hitung Peringkat SAW Sekarang
+      </button>
+    </form>
+  </div>
+
+  {% else %}
+  <!-- Integrated Weight Strip -->
+  <div
+    class="bg-[#FAF6F0] border border-[#E8DDD0] rounded-[12px] px-[14px] py-[10px] flex flex-wrap items-center justify-between gap-2 text-[12px]">
+    <span class="font-medium text-[#5E4D40]">Pembagi Max Benefit &amp; Bobot Aktif:</span>
+    <span class="text-[#7C441E] font-medium">
+      {% for wc in ahp.weight_cards %}{{ wc.code }} ({{ wc.pct }}){% if not loop.last %} | {% endif %}{% endfor %}
+    </span>
+  </div>
+
+  <!-- 1. Matriks Keputusan Awal (X) + MAX -->
+  <div class="flex flex-col gap-[6px]">
+    <h3 class="text-[13px] font-semibold text-[#221811]">1. Matriks Keputusan Awal (X) &amp; Nilai Maksimum (MAX)</h3>
+    <div class="border border-[#E8DDD0] rounded-[12px] overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-right border-collapse text-[12px]">
+          <thead>
+            <tr
+              class="bg-[#F4EDE4] border-b border-[#E8DDD0] text-[10px] font-bold uppercase tracking-[0.06em] text-[#5E4D40]">
+              <th class="py-[9px] px-[12px] text-left">KODE &amp; KANDIDAT</th>
+              <th class="py-[9px] px-[10px]">C1 (%)</th>
+              <th class="py-[9px] px-[10px]">C2 (%)</th>
+              <th class="py-[9px] px-[10px]">C3 (SKOR)</th>
+              <th class="py-[9px] px-[10px]">C4 (1–5)</th>
+              <th class="py-[9px] px-[12px]">C5 (%)</th>
+            </tr>
+          </thead>
+          <tbody id="audit-x-tbody" data-paginate-tbody data-pager-id="audit-x-pager" data-page-size="10"
+            class="divide-y divide-[#E8DDD0]">
+            {% for r in saw_pack.rows %}
+            <tr class="{{ 'bg-[#FAF6F0]' if loop.index is even else 'bg-white' }}">
+              <td class="py-[8px] px-[12px] text-left font-medium text-[#221811]">{{ r.code }} • {{ r.name }}</td>
+              <td class="py-[8px] px-[10px] font-mono tabular-nums">{{ "%.2f"|format(r.x[0]) }}</td>
+              <td class="py-[8px] px-[10px] font-mono tabular-nums">{{ "%.2f"|format(r.x[1]) }}</td>
+              <td class="py-[8px] px-[10px] font-mono tabular-nums">{{ "%.0f"|format(r.x[2]) }}</td>
+              <td class="py-[8px] px-[10px] font-mono tabular-nums">{{ "%.0f"|format(r.x[3]) }}</td>
+              <td class="py-[8px] px-[12px] font-mono tabular-nums">{{ "%.2f"|format(r.x[4]) }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr class="bg-[#FBF2E8] border-t border-[#D5C3B0] font-bold text-[#7C441E]">
+              <td class="py-[9px] px-[12px] text-left text-[11px] uppercase">MAX Kriteria (Pembagi Benefit)</td>
+              <td class="py-[9px] px-[10px] font-mono">{{ "%.2f"|format(saw_pack.max_vals[0]) }}</td>
+              <td class="py-[9px] px-[10px] font-mono">{{ "%.2f"|format(saw_pack.max_vals[1]) }}</td>
+              <td class="py-[9px] px-[10px] font-mono">{{ "%.2f"|format(saw_pack.max_vals[2]) }}</td>
+              <td class="py-[9px] px-[10px] font-mono">{{ "%.2f"|format(saw_pack.max_vals[3]) }}</td>
+              <td class="py-[9px] px-[12px] font-mono">{{ "%.2f"|format(saw_pack.max_vals[4]) }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <div id="audit-x-pager"
+        class="px-[14px] py-[10px] border-t border-[#E8DDD0] bg-[#FAF6F0] flex flex-wrap items-center justify-between gap-2 text-[12px]">
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Matriks Normalisasi (R) -->
+  <div class="flex flex-col gap-[6px]">
+    <h3 class="text-[13px] font-semibold text-[#221811]">2. Matriks Normalisasi Benefit (R<sub>ij</sub> = X<sub>ij</sub>
+      / MAX(X<sub>j</sub>))</h3>
+    <div class="border border-[#E8DDD0] rounded-[12px] overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-right border-collapse text-[12px]">
+          <thead>
+            <tr
+              class="bg-[#F4EDE4] border-b border-[#E8DDD0] text-[10px] font-bold uppercase tracking-[0.06em] text-[#5E4D40]">
+              <th class="py-[9px] px-[12px] text-left">KODE &amp; KANDIDAT</th>
+              <th class="py-[9px] px-[10px]">R1 (C1)</th>
+              <th class="py-[9px] px-[10px]">R2 (C2)</th>
+              <th class="py-[9px] px-[10px]">R3 (C3)</th>
+              <th class="py-[9px] px-[10px]">R4 (C4)</th>
+              <th class="py-[9px] px-[12px]">R5 (C5)</th>
+            </tr>
+          </thead>
+          <tbody id="audit-r-tbody" data-paginate-tbody data-pager-id="audit-r-pager" data-page-size="10"
+            class="divide-y divide-[#E8DDD0]">
+            {% for r in saw_pack.rows %}
+            <tr class="{{ 'bg-[#FAF6F0]' if loop.index is even else 'bg-white' }}">
+              <td class="py-[8px] px-[12px] text-left font-medium text-[#221811]">{{ r.code }} • {{ r.name }}</td>
+              {% for rv in r.r %}
+              <td class="py-[8px] px-[10px] font-mono tabular-nums text-[#5E4D40]">{{ "%.4f"|format(rv) }}</td>
+              {% endfor %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div id="audit-r-pager"
+        class="px-[14px] py-[10px] border-t border-[#E8DDD0] bg-[#FAF6F0] flex flex-wrap items-center justify-between gap-2 text-[12px]">
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Perkalian Terbobot & Peringkat -->
+  <div id="stage-saw-score" class="flex flex-col gap-[6px] rounded-[12px]">
+    <h3 class="text-[13px] font-semibold text-[#221811]">3. Perkalian Terbobot (w<sub>j</sub> &times; R<sub>ij</sub>)
+      &amp; Nilai Preferensi Akhir (V<sub>i</sub>)</h3>
+    <div class="border border-[#E8DDD0] rounded-[12px] overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-right border-collapse text-[12px]">
+          <thead>
+            <tr
+              class="bg-[#F4EDE4] border-b border-[#E8DDD0] text-[10px] font-bold uppercase tracking-[0.06em] text-[#5E4D40]">
+              <th class="py-[9px] px-[10px] text-left">RANK</th>
+              <th class="py-[9px] px-[10px] text-left">KODE &amp; KANDIDAT</th>
+              <th class="py-[9px] px-[8px]">w1&middot;R1</th>
+              <th class="py-[9px] px-[8px]">w2&middot;R2</th>
+              <th class="py-[9px] px-[8px]">w3&middot;R3</th>
+              <th class="py-[9px] px-[8px]">w4&middot;R4</th>
+              <th class="py-[9px] px-[8px]">w5&middot;R5</th>
+              <th class="py-[9px] px-[10px] text-[#7C441E]">SKOR (VI)</th>
+              <th class="py-[9px] px-[10px]">SKOR (/100)</th>
+            </tr>
+          </thead>
+          <tbody id="audit-wr-tbody" data-paginate-tbody data-pager-id="audit-wr-pager" data-page-size="10"
+            class="divide-y divide-[#E8DDD0]">
+            {% for r in saw_pack.rows %}
+            <tr class="{{ 'bg-[#FBF2E8]' if r.rank <= 8 else ('bg-[#FAF6F0]' if loop.index is even else 'bg-white') }}">
+              <td class="py-[8px] px-[10px] text-left">
+                <span
+                  class="px-[8px] py-[2px] rounded-full text-[11px] font-semibold {{ 'bg-[#FEF3C7] border border-[#F59E0B] text-[#9A3412]' if r.rank <= 8 else 'bg-[#F4EDE4] text-[#5E4D40]' }}">#{{
+                  r.rank }}</span>
+              </td>
+              <td class="py-[8px] px-[10px] text-left font-medium text-[#221811]">{{ r.code }} • {{ r.name }}</td>
+              {% for wrv in r.wr %}
+              <td class="py-[8px] px-[8px] font-mono tabular-nums text-[#5E4D40]">{{ "%.4f"|format(wrv) }}</td>
+              {% endfor %}
+              <td class="py-[8px] px-[10px] font-mono font-bold text-[#7C441E] tabular-nums">{{ r.vi }}</td>
+              <td class="py-[8px] px-[10px] font-semibold text-[#221811] tabular-nums">{{ r.score_100 }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div id="audit-wr-pager"
+        class="px-[14px] py-[10px] border-t border-[#E8DDD0] bg-[#FAF6F0] flex flex-wrap items-center justify-between gap-2 text-[12px]">
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</section>
 {% endblock %}

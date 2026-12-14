@@ -1,20 +1,22 @@
 # SPK Pemilihan Ketua UKM Pramuka (Metode Hybrid AHP–SAW)
 
-Aplikasi Sistem Pendukung Keputusan (SPK) untuk seleksi **Anggota Terbaik & Kandidat Bakal Calon Ketua UKM Pramuka UPN "Veteran" Jawa Timur** menggunakan metode **AHP** (*Analytical Hierarchy Process*) dan **SAW** (*Simple Additive Weighting*).
+Aplikasi Sistem Pendukung Keputusan (SPK) berbasis **Python Flask + SQLite + Flask-Login + OpenPyXL** untuk seleksi **Kandidat Ketua & Anggota Terbaik UKM Pramuka UPN "Veteran" Jawa Timur** menggunakan metode **AHP** (*Analytical Hierarchy Process*) dan **SAW** (*Simple Additive Weighting*).
 
-## Fitur Utama & Arsitektur UI/UX
-- **Brand Design System *Coklat Pramuka Heritage***: Sidebar *Espresso Bark* (`#1F140E`), aksen *Kwarnas Amber Gold* (`#F59E0B`), warna primer *Coklat Pramuka* (`#7C441E`), dan kanvas *Warm Ivory* (`#FAF6F0`).
-- **RBAC Praktis 2 Role**:
-  - **Role 1 — Operator Data** (*Giat Ops / Tekpram / Sekretaris*): Manajemen & validasi dataset C1–C5.
-  - **Role 2 — Tim Formatur** (*BPH & Ketua Bidang*): Pembobotan prioritas AHP, pemeringkatan SAW + Breakdown, uji sensitivitas, plotting 10/4 Putra & Putri, mode privasi pleno, dan menu audit rumus.
-- **UX Berlapis (*Progressive Disclosure*)**:
-  - Layar harian menampilkan hasil akhir, persentase bobot, serta slider bahasa sehari-hari agar pengurus tidak terbebani rumus mentah.
-  - Tombol **`[Breakdown]`** per kandidat memunculkan laci kontribusi $R_{ij} \times w_j$.
-  - Menu terpisah **`Audit Rumus AHP–SAW`** menyajikan seluruh langkah matriks 5×5, $\lambda_{\text{maks}}$, CI, CR, normalisasi $R$, dan skor akhir $V_i$.
+## Arsitektur & Fitur Utama
+- **Design System *Coklat Pramuka Heritage* (Selaras Hi-Fi Figma)**: Sidebar *Espresso Bark* (`#1F140E`), aksen *Kwarnas Amber Gold* (`#F59E0B`), warna primer *Coklat Pramuka* (`#7C441E`), kanvas *Warm Ivory* (`#FAF6F0`), dan *Progressive Disclosure* (hasil harian bersih + *Breakdown Drawer* + halaman *Audit Rumus* persis lembar Excel).
+- **Database Lokal Portable SQLite (`spk_pramuka.db`)**: Otomatis men-*seed* **106 kandidat aktif (`A001–A106`)**, 5 kriteria tetap (`C1–C5`), 2 akun RBAC terenkripsi (*Werkzeug password hash*), sesi AHP (`25` sel perbandingan), skenario sensitivitas (`S0–S10`), dan daftar `Shortlist 8 Besar Final`.
+- **RBAC Praktis 2 Role Ketat**:
+  - **Role 1 — Operator Data & Semi-Admin Privasi** (`giatops.admin@racana` / `pramuka2026`): Input/edit/hapus & **Impor Excel (`.xlsx`) data mentah** dengan konversi otomatis ke skala `C1–C5`, unduh `Template .xlsx (Raw)`, tampil Dual Tabel (Mentah & Kriteria), serta kontrol eksklusif **Mode Privasi Global** (berdampak ke Role 1 & Role 2). Terkunci (`403`) dari AHP, SAW, Audit, Sensitivitas, 8 Besar, & Ekspor hasil `.xlsx`.
+  - **Role 2 — Tim Formatur / BPH** (`formatur.ketua@racana` / `pramuka2026`): *Read-Only* data mentah/kriteria & sensor privasi, atur lalu **Kunci Bobot AHP** (`CR <= 10%`) $\rightarrow$ tekan **Hitung Peringkat SAW Sekarang** $\rightarrow$ Audit Rumus Excel $\rightarrow$ Uji Sensitivitas (`S0–S10`) $\rightarrow$ Konfirmasi **Shortlist 8 Besar Final** (gabungan Putra & Putri untuk 1 Ketua UKM) $\rightarrow$ **Ekspor Rekapitulasi `.xlsx` Terbuka**.
 
-## Cara Menjalankan Secara Lokal
+## Cara Menjalankan Secara Lokal (Zero-XAMPP)
 ```powershell
 pip install -r requirements.txt
 python app.py
 ```
-Atau klik dua kali file `jalankan_spk.bat`, lalu buka `http://127.0.0.1:5000`.
+Atau klik dua kali `jalankan_spk.bat`, lalu buka `http://127.0.0.1:5000`.
+
+## Menjalankan Unit Test & Golden Benchmark
+```powershell
+pytest -v
+```

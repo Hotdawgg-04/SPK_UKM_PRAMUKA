@@ -7,6 +7,19 @@ function toggleMobileSidebar() {
   sb.classList.toggle('flex');
 }
 
+function togglePasswordVisibility(inputId, btnEl) {
+  const inp = document.getElementById(inputId);
+  if (!inp) return;
+  const isHidden = inp.type === 'password';
+  inp.type = isHidden ? 'text' : 'password';
+  if (btnEl) {
+    const openIcon = btnEl.querySelector('[data-eye-open]');
+    const closedIcon = btnEl.querySelector('[data-eye-closed]');
+    if (openIcon) openIcon.classList.toggle('hidden', isHidden);
+    if (closedIcon) closedIcon.classList.toggle('hidden', !isHidden);
+  }
+}
+
 function showToast(msg) {
   const toast = document.getElementById('ui-toast');
   const txt = document.getElementById('ui-toast-msg');
@@ -50,49 +63,113 @@ function filterDataRows() {
   const input = document.getElementById('data-search-input');
   if (!input) return;
   const q = input.value.trim().toLowerCase();
-  const rows = document.querySelectorAll('tbody.data-searchable-tbody tr, #data-table-body tr');
-  rows.forEach((tr) => {
-    const hay = (tr.getAttribute('data-search') || tr.textContent || '').toLowerCase();
-    tr.style.display = hay.includes(q) ? '' : 'none';
+  document.querySelectorAll('tbody.data-searchable-tbody, #data-table-body').forEach((tbody) => {
+    tbody.querySelectorAll(':scope > tr').forEach((tr) => {
+      const hay = (tr.getAttribute('data-search') || tr.textContent || '').toLowerCase();
+      const matched = hay.includes(q);
+      tr.dataset.filterMatch = matched ? '1' : '0';
+      tr.style.display = '';
+      if (!matched) {
+        const cb = tr.querySelector('.raw-row-checkbox');
+        if (cb && cb.checked) {
+          cb.checked = false;
+        }
+      }
+    });
+    if (tbody.id) refreshTablePagination(tbody.id, true);
   });
+  syncRawSelectAllState();
 }
 
-function _clampNum(val, min, max, fallback) {
-  const n = Number(val);
-  if (Number.isNaN(n)) return fallback;
-  return Math.min(max, Math.max(min, n));
+function getVisibleRawCheckboxes() {
+  return Array.from(document.querySelectorAll('#raw-tbody > tr:not(.hidden) .raw-row-checkbox'));
 }
 
-const PRESTASI_ORDINAL_MAP = {
-  'Tidak Ada / Peserta': 1,
-  'Juara Harapan / Finalis 10 Besar': 2,
-  'Juara 3': 3,
-  'Juara 2': 4,
-  'Juara 1': 5,
-};
+function getSelectedRawCheckboxes() {
+  return Array.from(document.querySelectorAll('#raw-tbody .raw-row-checkbox:checked'));
+}
 
-function updateRawConversionPreview() {
-  const pill = document.getElementById('raw-preview-pill');
-  if (!pill) return;
+function syncRawSelectAllState() {
+  const headerCb = document.getElementById('raw-select-all');
+  const bulkBar = document.getElementById('raw-bulk-bar');
+  const selCountEl = document.getElementById('raw-selected-count');
+  const selCountBtnEl = document.getElementById('raw-selected-count-btn');
 
-  const hadir = _clampNum(document.getElementById('crud-raw-hadir')?.value, 0, 16, 0);
-  const proker = _clampNum(document.getElementById('crud-raw-proker')?.value, 0, 12, 0);
-  const dInt = Math.max(0, Math.round(Number(document.getElementById('crud-del-int')?.value || 0)));
-  const dUniv = Math.max(0, Math.round(Number(document.getElementById('crud-del-univ')?.value || 0)));
-  const dKwc = Math.max(0, Math.round(Number(document.getElementById('crud-del-kwc')?.value || 0)));
-  const dKwd = Math.max(0, Math.round(Number(document.getElementById('crud-del-kwd')?.value || 0)));
-  const dKwn = Math.max(0, Math.round(Number(document.getElementById('crud-del-kwn')?.value || 0)));
-  const prestRaw = document.getElementById('crud-raw-prestasi')?.value || 'Tidak Ada / Peserta';
-  const prestasi = PRESTASI_ORDINAL_MAP[prestRaw] || _clampNum(prestRaw, 1, 5, 1);
-  const sku = _clampNum(document.getElementById('crud-raw-sku')?.value, 0, 24, 0);
+  // Sorot lembut baris yang terpilih
+  document.querySelectorAll('#raw-tbody > tr').forEach((tr) => {
+    const cb = tr.querySelector('.raw-row-checkbox');
+    if (cb) {
+      tr.style.backgroundColor = cb.checked ? 'rgba(254, 243, 199, 0.55)' : '';
+    }
+  });
 
-  const c1 = (hadir / 16) * 100;
-  const c2 = (proker / 12) * 100;
-  const c3 = dInt * 1 + dUniv * 2 + dKwc * 3 + dKwd * 4 + dKwn * 5;
-  const c4 = prestasi;
-  const c5 = (sku / 24) * 100;
+  const visibleCbs = getVisibleRawCheckboxes();
+  const visibleChecked = visibleCbs.filter((cb) => cb.checked).length;
+  if (headerCb) {
+    headerCb.checked = visibleCbs.length > 0 && visibleChecked === visibleCbs.length;
+    headerCb.indeterminate = visibleChecked > 0 && visibleChecked < visibleCbs.length;
+  }
 
-  pill.textContent = `C1: ${c1.toFixed(2)}% • C2: ${c2.toFixed(2)}% • C3: ${c3} • C4: ${c4} • C5: ${c5.toFixed(2)}%`;
+  const selectedCount = getSelectedRawCheckboxes().length;
+
+  if (selCountEl) selCountEl.textContent = String(selectedCount);
+  if (selCountBtnEl) selCountBtnEl.textContent = String(selectedCount);
+
+  if (bulkBar) {
+    if (selectedCount > 0) {
+      bulkBar.classList.remove('hidden');
+      bulkBar.classList.add('flex');
+    } else {
+      bulkBar.classList.add('hidden');
+      bulkBar.classList.remove('flex');
+    }
+  }
+}
+
+function toggleRawSelectAll(headerCb) {
+  const checked = Boolean(headerCb && headerCb.checked);
+  getVisibleRawCheckboxes().forEach((cb) => {
+    cb.checked = checked;
+  });
+  syncRawSelectAllState();
+}
+
+function onRawRowSelectChange() {
+  syncRawSelectAllState();
+}
+
+function openBulkDeleteModal() {
+  const selected = getSelectedRawCheckboxes();
+  if (selected.length === 0) {
+    showToast('Pilih minimal satu baris kandidat terlebih dahulu.');
+    return;
+  }
+  const modal = document.getElementById('candidate-bulk-delete-modal');
+  const desc = document.getElementById('bulk-delete-modal-desc');
+  const container = document.getElementById('bulk-delete-inputs');
+  if (!modal || !container) return;
+
+  const codes = selected.map((cb) => cb.value);
+  container.innerHTML = '';
+  codes.forEach((code) => {
+    const inp = document.createElement('input');
+    inp.type = 'hidden';
+    inp.name = 'codes';
+    inp.value = code;
+    container.appendChild(inp);
+  });
+
+  if (desc) {
+    const sample = codes.slice(0, 5).join(', ');
+    const more = codes.length > 5 ? `, +${codes.length - 5} lainnya` : '';
+    desc.textContent = `Hapus ${codes.length} kandidat terpilih (${sample}${more}) dari daftar data sistem?`;
+  }
+  modal.classList.remove('hidden');
+}
+
+function closeBulkDeleteModal() {
+  const modal = document.getElementById('candidate-bulk-delete-modal');
+  if (modal) modal.classList.add('hidden');
 }
 
 function _setVal(id, value) {
@@ -132,8 +209,17 @@ function openCandidateCreateModal() {
   _setVal('crud-del-kwn', '0');
   _setVal('crud-raw-prestasi', 'Juara 3');
   _setVal('crud-raw-sku', '20');
-  updateRawConversionPreview();
   modal.classList.remove('hidden');
+}
+
+function openCandidateEditFromBtn(btn) {
+  if (!btn) return;
+  try {
+    const raw = btn.getAttribute('data-candidate');
+    if (raw) openCandidateEditModal(JSON.parse(raw));
+  } catch (err) {
+    console.error('Gagal membaca data kandidat:', err);
+  }
 }
 
 function openCandidateEditModal(cand) {
@@ -156,7 +242,7 @@ function openCandidateEditModal(cand) {
   _setVal('crud-name', cand.real_name ?? cand.name ?? '');
   _setVal('crud-angkatan', cand.angkatan ?? '2024');
   _setVal('crud-unit', cand.unit ?? 'Putra');
-  _setVal('crud-status', cand.status ?? 'Sah & Lengkap');
+  _setVal('crud-status', cand.status === 'Sah & Lengkap' ? 'Sah & Lengkap' : 'Perlu Verifikasi');
   const del = cand.raw_delegasi || {};
   _setVal('crud-raw-hadir', cand.raw_hadir ?? 0);
   _setVal('crud-raw-proker', cand.raw_proker ?? 0);
@@ -167,7 +253,6 @@ function openCandidateEditModal(cand) {
   _setVal('crud-del-kwn', del.kwarnas ?? cand.del_kwarnas ?? cand.del_kwn ?? 0);
   _setVal('crud-raw-prestasi', cand.raw_prestasi ?? 'Tidak Ada / Peserta');
   _setVal('crud-raw-sku', cand.raw_sku ?? 0);
-  updateRawConversionPreview();
   modal.classList.remove('hidden');
 }
 
@@ -191,16 +276,37 @@ function closeCandidateDeleteModal() {
   if (modal) modal.classList.add('hidden');
 }
 
+function openExcelImportModal() {
+  const modal = document.getElementById('excel-import-modal');
+  if (modal) modal.classList.remove('hidden');
+}
+
+function closeExcelImportModal() {
+  const modal = document.getElementById('excel-import-modal');
+  if (modal) modal.classList.add('hidden');
+}
+
 function markDataVerified() {
   const banner = document.getElementById('validation-banner');
   const text = document.getElementById('validation-banner-text');
   const btn = document.getElementById('verify-btn-label');
-  if (!banner || !text || !btn) return;
-  banner.className = 'bg-[#DCFCE7] border border-[#86EFAC] rounded-[12px] px-[16px] py-[12px] flex flex-col md:flex-row md:items-center md:justify-between gap-3';
-  text.className = 'text-[12px] leading-[17px] text-[#166534]';
-  text.textContent = 'Terverifikasi: Operator Data telah memeriksa data mentah dan konversi C1–C5 agar siap diolah Tim Formatur.';
-  btn.textContent = 'Sudah Diverifikasi';
-  showToast('Status verifikasi dataset diperbarui.');
+  fetch('/data/verify', {
+    method: 'POST',
+    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+  })
+    .then((res) => (res.ok ? res.json() : Promise.reject(res)))
+    .then(() => {
+      if (banner && text && btn) {
+        banner.className = 'bg-[#DCFCE7] border border-[#86EFAC] rounded-[12px] px-[16px] py-[12px] flex flex-col md:flex-row md:items-center md:justify-between gap-3';
+        text.className = 'text-[12px] leading-[17px] text-[#166534]';
+        text.textContent = 'Terverifikasi di SQLite: Operator Data telah memeriksa data mentah dan konversi C1–C5 agar siap diolah Tim Formatur.';
+        btn.textContent = 'Sudah Diverifikasi';
+      }
+      showToast('Status verifikasi dataset disimpan ke SQLite.');
+    })
+    .catch(() => {
+      showToast('Gagal menyimpan status verifikasi.');
+    });
 }
 
 // =====================================================================
@@ -313,12 +419,14 @@ function filterSawTable(unitKey, btnEl) {
     const matchCohort = cohort === 'all' || rowCohort === cohort;
     const matchText = !query || rowSearch.includes(query);
     const show = matchUnit && matchCohort && matchText;
-    tr.style.display = show ? '' : 'none';
+    tr.dataset.filterMatch = show ? '1' : '0';
+    tr.style.display = '';
     if (show) visible += 1;
   });
 
   const badge = document.getElementById('saw-count-badge');
   if (badge) badge.textContent = `${visible} calon`;
+  refreshTablePagination('saw-tbody', true);
 }
 
 function selectBreakdownCandidate(codeOrIdx) {
@@ -334,8 +442,10 @@ function selectBreakdownCandidate(codeOrIdx) {
   document.querySelectorAll('#saw-tbody tr.saw-row').forEach((tr, idx) => {
     const rCode = tr.getAttribute('data-code');
     const isSel = rCode === cand.code;
-    tr.className = `saw-row cursor-pointer transition-colors ${isSel ? 'bg-[#FBF2E8]' : idx % 2 === 1 ? 'bg-[#FAF6F0]' : 'bg-white'} hover:bg-[#FBF2E8]/80`;
+    const wasHidden = tr.classList.contains('hidden');
+    tr.className = `saw-row cursor-pointer transition-colors ${isSel ? 'bg-[#FBF2E8]' : idx % 2 === 1 ? 'bg-[#FAF6F0]' : 'bg-white'} hover:bg-[#FBF2E8]/80${wasHidden ? ' hidden' : ''}`;
   });
+  refreshTablePagination('saw-tbody', false);
 
   document.querySelectorAll('.breakdown-trigger').forEach((btn) => {
     const bCode = btn.getAttribute('data-btn-code');
@@ -472,8 +582,13 @@ function selectSensitivityScenario(scenId) {
 
   document.querySelectorAll('[data-scen-row]').forEach((tr, idx) => {
     const isAct = tr.getAttribute('data-scen-row') === scenId;
-    tr.className = `cursor-pointer transition-colors ${isAct ? 'bg-[#FFEDD5]' : idx % 2 === 1 ? 'bg-[#FAF6F0]' : 'bg-white'} hover:bg-[#FBF2E8]`;
+    const wasHidden = tr.classList.contains('hidden');
+    tr.className = `cursor-pointer transition-colors ${isAct ? 'bg-[#FFEDD5]' : idx % 2 === 1 ? 'bg-[#FAF6F0]' : 'bg-white'} hover:bg-[#FBF2E8]${wasHidden ? ' hidden' : ''}`;
   });
+  const activeRow = document.querySelector(`#sens-table-body tr[data-scen-row="${scenId}"]`);
+  if (activeRow && window.__tablePaginators['sens-table-body']) {
+    jumpPaginatorToRow('sens-table-body', activeRow);
+  }
 }
 
 // =====================================================================
@@ -493,66 +608,250 @@ function toggleTop8Stage(stage) {
     }
   }
 
-  document.querySelectorAll('#plotting-table tbody tr.plotting-row').forEach((tr) => {
+  document.querySelectorAll('#plotting-tbody tr.plotting-row, #plotting-table tbody tr.plotting-row').forEach((tr) => {
     const isTop8 = tr.getAttribute('data-top8') === 'true';
-    if (stage === 'top8') {
-      tr.classList.toggle('hidden', !isTop8);
-    } else {
-      tr.classList.remove('hidden');
-    }
+    const match = stage === 'all' || isTop8;
+    tr.dataset.filterMatch = match ? '1' : '0';
   });
+  refreshTablePagination('plotting-tbody', true);
 }
 
 function lockTop8Shortlist() {
   const banner = document.getElementById('plotting-lock-banner');
-  if (banner) {
-    banner.classList.remove('hidden');
-    banner.classList.add('flex');
-  }
-  showToast('Shortlist 8 Besar Final berhasil dikonfirmasi.');
+  fetch('/plotting/confirm', {
+    method: 'POST',
+    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+  })
+    .then((res) => (res.ok ? res.json() : Promise.reject(res)))
+    .then(() => {
+      if (banner) {
+        banner.classList.remove('hidden');
+        banner.classList.add('flex');
+      }
+      showToast('Shortlist 8 Besar Final berhasil dikonfirmasi & disimpan ke SQLite.');
+    })
+    .catch(() => {
+      showToast('Gagal menyimpan Shortlist 8 Besar Final.');
+    });
 }
 
 // =====================================================================
-// SCREEN PANDUAN ROLE SWITCHER
+// PAGINATION TERPADU UNTUK SELURUH TABEL PANJANG
 // =====================================================================
-function switchGuideRole(roleKey) {
-  const t1 = document.getElementById('guide-tab-role1');
-  const t2 = document.getElementById('guide-tab-role2');
-  const p1 = document.getElementById('guide-panel-role1');
-  const p2 = document.getElementById('guide-panel-role2');
-  if (!t1 || !t2 || !p1 || !p2) return;
+window.__tablePaginators = {};
 
-  if (roleKey === 'operator_data') {
-    t1.className = 'px-[14px] py-[8px] rounded-[10px] text-[13px] font-medium cursor-pointer transition-colors bg-[#7C441E] text-white';
-    t2.className = 'px-[14px] py-[8px] rounded-[10px] text-[13px] font-medium cursor-pointer transition-colors bg-[#F4EDE4] text-[#5E4D40] hover:bg-[#EDE2D5]';
-    p1.classList.remove('hidden');
-    p2.classList.add('hidden');
-  } else {
-    t2.className = 'px-[14px] py-[8px] rounded-[10px] text-[13px] font-medium cursor-pointer transition-colors bg-[#7C441E] text-white';
-    t1.className = 'px-[14px] py-[8px] rounded-[10px] text-[13px] font-medium cursor-pointer transition-colors bg-[#F4EDE4] text-[#5E4D40] hover:bg-[#EDE2D5]';
-    p2.classList.remove('hidden');
-    p1.classList.add('hidden');
+function _buildPageItems(current, totalPages) {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, i) => i + 1);
   }
+  const items = [1];
+  const left = Math.max(2, current - 1);
+  const right = Math.min(totalPages - 1, current + 1);
+  if (left > 2) items.push('...');
+  for (let p = left; p <= right; p += 1) items.push(p);
+  if (right < totalPages - 1) items.push('...');
+  items.push(totalPages);
+  return items;
+}
+
+function createTablePaginator(tbody, pagerId, defaultSize) {
+  const pagerEl = document.getElementById(pagerId);
+  const state = { page: 1, pageSize: defaultSize };
+
+  function getMatchingRows() {
+    return Array.from(tbody.querySelectorAll(':scope > tr')).filter((tr) => tr.dataset.filterMatch !== '0');
+  }
+
+  function render() {
+    const allRows = Array.from(tbody.querySelectorAll(':scope > tr'));
+    const matching = allRows.filter((tr) => tr.dataset.filterMatch !== '0');
+    const total = matching.length;
+    const effSize = state.pageSize > 0 ? state.pageSize : Math.max(1, total);
+    const totalPages = Math.max(1, Math.ceil(total / effSize));
+    if (state.page > totalPages) state.page = totalPages;
+    if (state.page < 1) state.page = 1;
+
+    const startIdx = (state.page - 1) * effSize;
+    const endIdx = Math.min(total, startIdx + effSize);
+
+    allRows.forEach((tr) => {
+      tr.classList.add('hidden');
+      tr.style.display = '';
+    });
+    matching.slice(startIdx, endIdx).forEach((tr) => {
+      tr.classList.remove('hidden');
+    });
+
+    if (!pagerEl) return;
+
+    const baseOpts = defaultSize === 6 ? [6, 10] : [10, 25, 50];
+    const sizeSelectOpts = baseOpts
+      .map((sz) => `<option value="${sz}" ${state.pageSize === sz ? 'selected' : ''}>${sz} / hal</option>`)
+      .concat(`<option value="0" ${state.pageSize === 0 ? 'selected' : ''}>Semua (${total})</option>`)
+      .join('');
+
+    const infoText = total === 0
+      ? 'Tidak ada data yang cocok'
+      : `Menampilkan <strong class="text-[#221811]">${startIdx + 1}–${endIdx}</strong> dari <strong class="text-[#221811]">${total}</strong> data`;
+
+    const pagesHtml = _buildPageItems(state.page, totalPages)
+      .map((item) => {
+        if (item === '...') {
+          return '<span class="px-1.5 text-[#8C7A6B]">…</span>';
+        }
+        const active = item === state.page;
+        return `<button type="button" data-page-num="${item}" class="min-w-[30px] h-[30px] px-2 rounded-[8px] border text-[12px] font-medium cursor-pointer transition-colors ${active ? 'bg-[#7C441E] border-[#7C441E] text-white' : 'bg-white border-[#D5C3B0] text-[#5E4D40] hover:bg-[#FBF2E8] hover:text-[#7C441E]'}">${item}</button>`;
+      })
+      .join('');
+
+    pagerEl.innerHTML = `
+      <div class="flex flex-wrap items-center gap-2 text-[#5E4D40]">
+        <span>${infoText}</span>
+        <span class="text-[#D5C3B0]">•</span>
+        <label class="inline-flex items-center gap-1.5">
+          <span class="text-[#8C7A6B]">Tampil:</span>
+          <select data-pager-size class="bg-white border border-[#D5C3B0] rounded-[7px] px-2 py-1 text-[11px] text-[#221811] cursor-pointer focus:outline-none focus:border-[#7C441E]">
+            ${sizeSelectOpts}
+          </select>
+        </label>
+      </div>
+      <div class="flex items-center gap-1 flex-wrap">
+        <button type="button" data-page-nav="prev" ${state.page <= 1 ? 'disabled' : ''}
+          class="h-[30px] px-2.5 rounded-[8px] border border-[#D5C3B0] bg-white text-[12px] font-medium text-[#5E4D40] transition-colors ${state.page <= 1 ? 'opacity-45 cursor-not-allowed' : 'hover:bg-[#FBF2E8] hover:text-[#7C441E] cursor-pointer'}">
+          &lsaquo; Sebelumnya
+        </button>
+        ${pagesHtml}
+        <button type="button" data-page-nav="next" ${state.page >= totalPages ? 'disabled' : ''}
+          class="h-[30px] px-2.5 rounded-[8px] border border-[#D5C3B0] bg-white text-[12px] font-medium text-[#5E4D40] transition-colors ${state.page >= totalPages ? 'opacity-45 cursor-not-allowed' : 'hover:bg-[#FBF2E8] hover:text-[#7C441E] cursor-pointer'}">
+          Berikutnya &rsaquo;
+        </button>
+      </div>
+    `;
+
+    const sel = pagerEl.querySelector('[data-pager-size]');
+    if (sel) {
+      sel.onchange = () => {
+        state.pageSize = Number(sel.value);
+        state.page = 1;
+        render();
+      };
+    }
+
+    pagerEl.querySelectorAll('[data-page-num]').forEach((btn) => {
+      btn.onclick = () => {
+        state.page = Number(btn.getAttribute('data-page-num')) || 1;
+        render();
+      };
+    });
+
+    const prevBtn = pagerEl.querySelector('[data-page-nav="prev"]');
+    if (prevBtn) {
+      prevBtn.onclick = () => {
+        if (state.page > 1) {
+          state.page -= 1;
+          render();
+        }
+      };
+    }
+    const nextBtn = pagerEl.querySelector('[data-page-nav="next"]');
+    if (nextBtn) {
+      nextBtn.onclick = () => {
+        if (state.page < totalPages) {
+          state.page += 1;
+          render();
+        }
+      };
+    }
+
+    if (tbody.id === 'raw-tbody' && typeof syncRawSelectAllState === 'function') {
+      syncRawSelectAllState();
+    }
+  }
+
+  render();
+  return {
+    refresh(resetPage = false) {
+      if (resetPage) state.page = 1;
+      render();
+    },
+    jumpToRow(targetRow) {
+      const matching = getMatchingRows();
+      const idx = matching.indexOf(targetRow);
+      if (idx >= 0) {
+        const effSize = state.pageSize > 0 ? state.pageSize : Math.max(1, matching.length);
+        state.page = Math.floor(idx / effSize) + 1;
+        render();
+      }
+    },
+  };
+}
+
+function initTablePaginators() {
+  document.querySelectorAll('tbody[data-paginate-tbody]').forEach((tbody) => {
+    const tbodyId = tbody.id;
+    const pagerId = tbody.getAttribute('data-pager-id');
+    const defaultSize = Number(tbody.getAttribute('data-page-size')) || 10;
+    if (!tbodyId || !pagerId) return;
+    window.__tablePaginators[tbodyId] = createTablePaginator(tbody, pagerId, defaultSize);
+  });
+}
+
+function refreshTablePagination(tbodyId, resetPage = false) {
+  const p = window.__tablePaginators[tbodyId];
+  if (p) p.refresh(resetPage);
+}
+
+function jumpPaginatorToRow(tbodyId, rowEl) {
+  const p = window.__tablePaginators[tbodyId];
+  if (p && rowEl) p.jumpToRow(rowEl);
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  const rawInputIds = [
-    'crud-raw-hadir',
-    'crud-raw-proker',
-    'crud-del-int',
-    'crud-del-univ',
-    'crud-del-kwc',
-    'crud-del-kwd',
-    'crud-del-kwn',
-    'crud-raw-prestasi',
-    'crud-raw-sku',
-  ];
-  rawInputIds.forEach((id) => {
-    const el = document.getElementById(id);
-    if (el) {
-      el.addEventListener('input', updateRawConversionPreview);
-      el.addEventListener('change', updateRawConversionPreview);
-    }
+  // Hydrate dynamic progress bars & AHP sliders (tanpa Jinja di dalam inline style CSS)
+  document.querySelectorAll('[data-bar-width]').forEach((el) => {
+    const w = el.getAttribute('data-bar-width');
+    const bg = el.getAttribute('data-bar-color');
+    if (w) el.style.width = w;
+    if (bg) el.style.backgroundColor = bg;
   });
-  updateRawConversionPreview();
+  document.querySelectorAll('[data-fill-pct]').forEach((el) => {
+    const pct = el.getAttribute('data-fill-pct');
+    if (pct) el.style.setProperty('--fill-pct', pct);
+  });
+
+  // Muat payload JSON standar HTML5 (<script type="application/json">)
+  const sawJsonEl = document.getElementById('saw-candidates-json');
+  if (sawJsonEl && sawJsonEl.textContent) {
+    try {
+      window.SAW_CANDIDATES = JSON.parse(sawJsonEl.textContent);
+    } catch (err) {
+      console.error('Gagal parse SAW_CANDIDATES:', err);
+    }
+  }
+  const sensJsonEl = document.getElementById('sensitivity-scenarios-json');
+  if (sensJsonEl && sensJsonEl.textContent) {
+    try {
+      window.SENSITIVITY_SCENARIOS = JSON.parse(sensJsonEl.textContent);
+    } catch (err) {
+      console.error('Gagal parse SENSITIVITY_SCENARIOS:', err);
+    }
+  }
+
+  // Tampilkan flash message dari atribut data-flash-msg
+  const toastEl = document.getElementById('ui-toast');
+  const flashMsg = toastEl?.getAttribute('data-flash-msg');
+  if (flashMsg) {
+    showToast(flashMsg);
+  }
+
+  // Inisialisasi pagination seluruh tabel panjang
+  initTablePaginators();
+  syncRawSelectAllState();
+
+  // Jika pengguna membuka /saw?breakdown=KODE dari Dashboard, lompat ke halaman kandidat tersebut
+  const breakdownParam = new URLSearchParams(window.location.search).get('breakdown');
+  if (breakdownParam) {
+    const selRow = document.querySelector(`#saw-tbody tr[data-code="${breakdownParam}"]`);
+    if (selRow) jumpPaginatorToRow('saw-tbody', selRow);
+  }
 });

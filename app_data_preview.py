@@ -97,9 +97,7 @@ def build_candidate_from_raw(
     )
     tone_map = {
         "Sah & Lengkap": "success",
-        "Duplikat NPM": "danger",
         "Perlu Verifikasi": "warning",
-        "Cek Angk. '23": "warning",
     }
     pangkalan = "PANGLIMA SUDIRMAN" if unit == "Putra" else "RA KARTINI"
     del_summary_parts = []
@@ -161,8 +159,8 @@ OPERATOR_CANDIDATES = [
     build_candidate_from_raw("A051", "Nur Lailiyah", "24013010004", 2024, "Putri", 14, 11, 2, 1, 2, 0, 0, "Tidak Ada / Peserta", 24, "Sah & Lengkap", "SKU 100% • Proker 91,7%"),
     build_candidate_from_raw("A021", "Eagan Rainmahasin Alma'qushai", "24081010139", 2024, "Putra", 13, 10, 1, 2, 2, 1, 0, "Tidak Ada / Peserta", 23, "Sah & Lengkap", "Delegasi 15 • SKU 95,8%"),
     build_candidate_from_raw("A010", "Alfian Romadhoni", "24032010113", 2024, "Putra", 14, 2, 2, 1, 0, 0, 0, "Juara 3", 24, "Sah & Lengkap", "SKU 100% • Juara 3"),
-    build_candidate_from_raw("A029", "Imaniar Shafitri", "24042010098", 2024, "Putri", 3, 2, 1, 1, 0, 0, 0, "Juara 1", 23, "Duplikat NPM", "Juara 1 • Cek Duplikat NPM"),
-    build_candidate_from_raw("A052", "Nur Lissa Lilin Syafaroh Anwar", "23011010111", 2023, "Putri", 2, 1, 0, 1, 0, 0, 0, "Tidak Ada / Peserta", 19, "Cek Angk. '23", "Cek Kelayakan Angkatan '23"),
+    build_candidate_from_raw("A029", "Imaniar Shafitri", "24042010098", 2024, "Putri", 3, 2, 1, 1, 0, 0, 0, "Juara 1", 23, "Perlu Verifikasi", "Juara 1 • Perlu Verifikasi"),
+    build_candidate_from_raw("A052", "Nur Lissa Lilin Syafaroh Anwar", "23011010111", 2023, "Putri", 2, 1, 0, 1, 0, 0, 0, "Tidak Ada / Peserta", 19, "Perlu Verifikasi", "Perlu Verifikasi"),
     build_candidate_from_raw("A101", "Teti Aisyah Miftahul Jannah", "25011010095", 2025, "Putri", 0, 0, 1, 0, 0, 0, 0, "Tidak Ada / Peserta", 18, "Sah & Lengkap", "SKU 75% (Pembanding Terendah)"),
 ]
 
