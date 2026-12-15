@@ -8,10 +8,12 @@ Layanan OpenPyXL Parser, Importer, & Database Seeder (excel_service.py):
 """
 
 from collections import Counter
+from datetime import datetime, timezone
 import json
 import os
 import warnings
 import openpyxl
+from sqlalchemy import inspect as sa_inspect, text
 
 from models import (
     AhpComparison,
@@ -27,6 +29,7 @@ from spk_engine import (
     PRESTASI_ORDINAL_MAP,
     build_pairwise_from_sliders,
     compute_ahp_matrix,
+    compute_next_candidate_code,
     convert_raw_to_criteria,
 )
 
@@ -175,9 +178,10 @@ def parse_group_excel_workbook(source):
         wb.close()
 
 
-def parse_raw_template_workbook(source):
+def parse_raw_template_workbook(source, existing_codes=None):
     """
     Parse file Excel unggahan Tekpram & Giat Ops berformat INPUT_DATA_MENTAH (14 kolom).
+    Opsi A: Kode Alternatif boleh dikosongkan (atau 'AUTO') untuk penomoran otomatis berurutan.
     """
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -185,18 +189,41 @@ def parse_raw_template_workbook(source):
 
     try:
         ws = wb["INPUT_DATA_MENTAH"] if "INPUT_DATA_MENTAH" in wb.sheetnames else wb.active
-        records = []
+        raw_rows = []
+        explicit_codes = set()
         for row_idx, r in enumerate(ws.iter_rows(min_row=2, values_only=True), start=2):
             if not r or all(cell is None or str(cell).strip() == "" for cell in r):
                 continue
             if len(r) < 14:
                 raise ValueError(f"Baris {row_idx}: jumlah kolom kurang dari 14 kolom Template Data Mentah.")
+            raw_code = str(r[0] or "").strip().upper()
+            if raw_code and raw_code != "AUTO":
+                if not raw_code.startswith("A") or not raw_code[1:].isdigit():
+                    raise ValueError(
+                        f"Baris {row_idx}: Kode Alternatif '{raw_code}' harus dikosongkan, AUTO, atau berformat A001/A107."
+                    )
+                explicit_codes.add(raw_code)
+            raw_rows.append((row_idx, r, raw_code))
 
-            code = str(r[0] or "").strip().upper()
+        if existing_codes is None:
+            try:
+                db_codes = [row[0] for row in Alternative.query.with_entities(Alternative.code).all()]
+            except RuntimeError:
+                db_codes = []
+        else:
+            db_codes = list(existing_codes)
+
+        used_codes = set(db_codes) | explicit_codes
+        records = []
+        for row_idx, r, raw_code in raw_rows:
+            if not raw_code or raw_code == "AUTO":
+                code = compute_next_candidate_code(used_codes)
+                used_codes.add(code)
+            else:
+                code = raw_code
+
             npm = str(r[1] or "").strip()
             name = str(r[2] or "").strip()
-            if not code or not code.startswith("A") or not code[1:].isdigit():
-                raise ValueError(f"Baris {row_idx}: Kode Alternatif '{code}' harus berformat A001/A107.")
             if not npm or not name:
                 raise ValueError(f"Baris {row_idx}: NPM dan Nama Lengkap wajib diisi.")
 
@@ -275,7 +302,23 @@ def refresh_anomaly_statuses():
             a.status = "Sah & Lengkap"
 
 
-def upsert_records_to_db(records):
+def _ensure_sqlite_columns():
+    """Tambahkan kolom baru secara aman pada SQLite lama (lokal maupun PythonAnywhere) tanpa migrasi manual."""
+    inspector = sa_inspect(db.engine)
+    tables = set(inspector.get_table_names())
+    migrations = [
+        ("ahp_sessions", "saw_computed_at", "DATETIME"),
+        ("privacy_settings", "data_modified_at", "DATETIME"),
+    ]
+    for tbl, col, col_type in migrations:
+        if tbl in tables:
+            existing = {c["name"] for c in inspector.get_columns(tbl)}
+            if col not in existing:
+                db.session.execute(text(f"ALTER TABLE {tbl} ADD COLUMN {col} {col_type}"))
+    db.session.commit()
+
+
+def upsert_records_to_db(records, mark_modified: bool = False):
     """Masukkan atau perbarui daftar kandidat ke SQLite alternatives, lalu segarkan status anomali."""
     existing_by_code = {a.code: a for a in Alternative.query.all()}
     inserted = 0
@@ -321,6 +364,8 @@ def upsert_records_to_db(records):
     priv = PrivacySetting.query.first()
     if priv:
         priv.dataset_verified = False
+        if mark_modified:
+            priv.data_modified_at = datetime.now(timezone.utc).replace(tzinfo=None)
     db.session.commit()
     return inserted, updated
 
@@ -347,7 +392,7 @@ def import_excel_file_to_db(file_stream):
             records = parse_group_excel_workbook(BytesIO(raw_bytes))
         else:
             records = parse_raw_template_workbook(BytesIO(raw_bytes))
-        ins, upd = upsert_records_to_db(records)
+        ins, upd = upsert_records_to_db(records, mark_modified=True)
         return ins, upd, None
     except ValueError as exc:
         db.session.rollback()
@@ -378,6 +423,7 @@ def sync_ahp_comparisons(ahp_session: AhpSession, pairwise_5x5):
 def seed_database_if_empty():
     """Inisialisasi tabel SQLite dan seed pengguna RBAC, 5 kriteria tetap, sesi AHP, & 106 alternatif."""
     db.create_all()
+    _ensure_sqlite_columns()
 
     # 1. Users (RBAC 2 Role)
     if User.query.count() == 0:

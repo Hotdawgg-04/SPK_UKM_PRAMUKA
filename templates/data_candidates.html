@@ -84,19 +84,26 @@ kriteria C1–C5.
 </div>
 
 <!-- Validation Alert Banner -->
+{% set banner_ok = dataset_verified and issue_count == 0 %}
 <div id="validation-banner"
-  class="{{ 'bg-[#DCFCE7] border-[#86EFAC]' if (dataset_verified or issue_count == 0) else 'bg-[#FFEDD5] border-[#FDBA74]' }} border rounded-[12px] px-[16px] py-[12px] flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+  class="{{ 'bg-[#DCFCE7] border-[#86EFAC]' if banner_ok else ('bg-[#FEF3C7] border-[#F59E0B]' if (not dataset_verified and issue_count == 0) else 'bg-[#FFEDD5] border-[#FDBA74]') }} border rounded-[12px] px-[16px] py-[12px] flex flex-col md:flex-row md:items-center md:justify-between gap-3">
   <div class="flex items-start md:items-center gap-[10px]">
-    <img alt="" class="size-[18px] shrink-0 mt-0.5 md:mt-0"
-      src="{{ url_for('static', filename='icons/' + ('5ff9f.svg' if (dataset_verified or issue_count == 0) else '4d1c7.svg')) }}" />
+    <img id="validation-banner-icon" alt="" class="size-[18px] shrink-0 mt-0.5 md:mt-0"
+      src="{{ url_for('static', filename='icons/' + ('5ff9f.svg' if banner_ok else '4d1c7.svg')) }}" />
     <p id="validation-banner-text"
-      class="text-[12px] leading-[17px] {{ 'text-[#166534]' if (dataset_verified or issue_count == 0) else 'text-[#9A3412]' }}">
-      {% if dataset_verified or issue_count == 0 %}
+      class="text-[12px] leading-[17px] {{ 'text-[#166534]' if banner_ok else 'text-[#9A3412]' }}">
+      {% if banner_ok %}
       Terverifikasi di SQLite: Operator Data telah memeriksa data mentah dan konversi C1–C5 agar siap diolah Tim
       Formatur.
-      {% else %}
+      {% elif issue_count > 0 and dataset_verified %}
+      Dataset sudah ditandai selesai, namun masih terdapat {{ issue_count }} kandidat berstatus <strong>Perlu
+        Verifikasi</strong>. Tinjau kembali agar data benar-benar bersih.
+      {% elif issue_count > 0 %}
       Perlu Verifikasi: Terdapat {{ issue_count }} kandidat berstatus <strong>Perlu Verifikasi</strong> sebelum data
       disahkan untuk Tim Formatur.
+      {% else %}
+      Belum Ditandai Terverifikasi: Seluruh baris sudah berstatus Sah &amp; Lengkap, namun perubahan data terbaru belum
+      disahkan. Klik <strong>Tandai Terverifikasi</strong> agar Tim Formatur mengetahui data sudah final.
       {% endif %}
     </p>
   </div>
@@ -300,10 +307,11 @@ kriteria C1–C5.
 
 {% if current_role == 'operator_data' %}
 <!-- MODAL INPUT & EDIT DATA MENTAH KANDIDAT -->
-<div id="candidate-crud-modal"
+<div id="candidate-crud-modal" data-next-code="{{ next_candidate_code }}"
   class="hidden fixed inset-0 z-50 bg-[#1F140E]/60 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto">
   <form id="candidate-crud-form" method="POST" action="{{ url_for('data_create') }}"
     class="warm-card w-full max-w-[680px] overflow-hidden drawer-elevated my-auto">
+    <input type="hidden" id="crud-auto-code" name="auto_code" value="1" />
     <div class="bg-[#1F140E] px-6 py-4 flex items-center justify-between text-[#FAF6F0]">
       <div>
         <span class="text-[10px] font-bold tracking-[0.06em] text-[#F59E0B] uppercase">INPUT DATA MENTAH (TEKPRAM &amp;
@@ -320,8 +328,9 @@ kriteria C1–C5.
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div>
           <label for="crud-code" class="block text-[12px] font-medium text-[#221811] mb-1">Kode Kandidat</label>
-          <input id="crud-code" name="code" type="text" required placeholder="Misal: A107"
-            class="w-full bg-[#FAF6F0] border border-[#D5C3B0] rounded-[9px] px-3 py-2 text-[13px]" />
+          <input id="crud-code" name="code" type="text" readonly value="{{ next_candidate_code }}"
+            class="w-full bg-[#F4EDE4] border border-[#D5C3B0] rounded-[9px] px-3 py-2 text-[13px] font-semibold text-[#7C441E] cursor-not-allowed" />
+          <p id="crud-code-hint" class="text-[10px] text-[#8C7A6B] mt-1">Otomatis berurutan dari database</p>
         </div>
         <div class="sm:col-span-2">
           <label for="crud-npm" class="block text-[12px] font-medium text-[#221811] mb-1">NPM</label>
@@ -540,8 +549,9 @@ kriteria C1–C5.
     <div class="p-6 bg-white flex flex-col gap-4">
       <p class="text-[12px] leading-[18px] text-[#5E4D40]">
         Unggah file <strong>Template .xlsx (Raw)</strong> yang telah diisi oleh Tekpram &amp; Giat Ops (sheet
-        <code>INPUT_DATA_MENTAH</code>) atau workbook kelompok (<code>MATRIKS KEPUTUSAN</code>). Sistem akan mengonversi
-        dan menyimpan ke database SQLite.
+        <code>INPUT_DATA_MENTAH</code>) atau workbook kelompok (<code>MATRIKS KEPUTUSAN</code>). Kolom <strong>Kode
+          Alternatif</strong> boleh dikosongkan (atau diisi <code>AUTO</code>) agar sistem memberi kode berurutan
+        otomatis, atau diisi kode lama (<code>A001..</code>) untuk memperbarui data tersebut.
       </p>
       <div>
         <label for="excel-file-input" class="block text-[12px] font-medium text-[#221811] mb-1.5">Pilih Berkas Excel

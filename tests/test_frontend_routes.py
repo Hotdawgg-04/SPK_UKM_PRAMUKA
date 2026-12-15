@@ -64,6 +64,13 @@ def test_unauthenticated_redirects_to_login(client):
     assert "Portal Pengurus" not in login_html
     assert "Racana UPN" not in login_html
     assert "Hak Akses Role" not in login_html
+    assert "no-store" in login_res.headers.get("Cache-Control", "")
+    assert 'value="formatur.ketua@racana"' not in login_html
+    assert 'value="giatops.admin@racana"' not in login_html
+    assert 'value="pramuka2026"' not in login_html
+    assert "user.value =" not in login_html
+    assert 'autocomplete="new-password"' in login_html
+    assert "pageshow" in login_html
     assert client.get("/ganti-password").status_code == 302
 
 
@@ -88,6 +95,8 @@ def test_role1_operator_isolation_dual_tables_and_raw_template(client):
     assert "Cek Angkatan" not in html
     assert "Cek Angk." not in html
     assert "Status: Perlu Verifikasi" in html
+    assert 'data-next-code="A107"' in html
+    assert 'id="crud-auto-code"' in html
     assert "/data/bulk-delete" in html
     assert "raw-preview-pill" not in html
     assert "Otomatis dihitung oleh sistem dari Data Mentah:" not in html
@@ -397,7 +406,12 @@ def test_role2_ahp_lock_then_saw_compute_gate_and_audit_excel(client):
     assert "audit-x-pager" in audit_html
     assert "audit-r-pager" in audit_html
     assert "audit-wr-pager" in audit_html
-    assert "sens-table-pager" in client.get("/sensitivity").data.decode("utf-8")
+    sens_html = client.get("/sensitivity").data.decode("utf-8")
+    assert "sens-table-pager" in sens_html
+    assert "sens-matrix-table" in sens_html
+    assert "S5 (C3 -0,06)" in sens_html
+    assert "Total Bobot" in sens_html
+    assert "1,0000" in sens_html
     assert "Matriks Normalisasi" in audit_html
     assert "Perkalian Terbobot" in audit_html
     assert "%%" not in audit_html
@@ -643,3 +657,156 @@ def test_change_password_for_both_roles(client):
         "/login",
         data={"role": "tim_formatur", "username": "formatur.ketua@racana", "password": "formaturBaru2026"},
     ).status_code == 302
+
+
+def test_live_notification_bell_verification_and_role2_readiness(client):
+    # Role 1 awal: ada 3 data Perlu Verifikasi + dataset belum ditandai terverifikasi
+    client.post("/login", data={"role": "operator_data"}, follow_redirects=False)
+    r1_html = client.get("/data").data.decode("utf-8")
+    assert 'id="notif-bell-btn"' in r1_html
+    assert "3 data kandidat perlu verifikasi" in r1_html
+    assert "Dataset belum ditandai terverifikasi" in r1_html
+    assert "Kata sandi masih default" not in r1_html
+    assert "Mode Anonim belum aktif" not in r1_html
+
+    # Role 1 menandai terverifikasi via AJAX -> mengembalikan daftar notifikasi terbaru
+    ver = client.post("/data/verify", headers={"X-Requested-With": "XMLHttpRequest"})
+    assert ver.status_code == 200
+    vj = ver.get_json()
+    assert vj["ok"] is True and vj["issue_count"] == 3 and vj["notif_count"] == 1
+
+    # Role 2 sebelum kunci AHP -> lihat verifikasi data + AHP belum dikunci
+    client.post("/login", data={"role": "tim_formatur"}, follow_redirects=False)
+    r2_init = client.get("/dashboard").data.decode("utf-8")
+    assert "3 data kandidat belum terverifikasi" in r2_init
+    assert "Bobot AHP belum dikunci" in r2_init
+
+    # Role 2 memasukkan matriks kontradiktif -> notifikasi CR tidak konsisten
+    bad_mat = {
+        "m_1_2": "9", "m_1_3": "1/9", "m_1_4": "1", "m_1_5": "1",
+        "m_2_3": "9", "m_2_4": "1", "m_2_5": "1",
+        "m_3_4": "1", "m_3_5": "1", "m_4_5": "1",
+    }
+    client.post("/ahp/draft", data=bad_mat)
+    assert "Matriks AHP tidak konsisten" in client.get("/dashboard").data.decode("utf-8")
+
+    # Reset & kunci AHP -> notifikasi berubah menjadi "SAW belum dihitung"
+    client.post("/ahp/reset", follow_redirects=True)
+    client.post("/ahp/lock", follow_redirects=True)
+    assert "SAW belum dihitung" in client.get("/dashboard").data.decode("utf-8")
+
+    # Hitung SAW -> notifikasi berubah menjadi "Shortlist 8 Besar belum dikonfirmasi"
+    client.post("/saw/compute", follow_redirects=True)
+    assert "Shortlist 8 Besar belum dikonfirmasi" in client.get("/dashboard").data.decode("utf-8")
+
+    # Konfirmasi Shortlist 8 Besar -> notifikasi shortlist hilang
+    client.post("/plotting/confirm", headers={"X-Requested-With": "XMLHttpRequest"})
+    assert "Shortlist 8 Besar belum dikonfirmasi" not in client.get("/dashboard").data.decode("utf-8")
+
+    # Role 1 mengedit kandidat SETELAH SAW dihitung -> Role 2 langsung mendapat peringatan Data Berubah Pasca-SAW
+    client.post("/login", data={"role": "operator_data"}, follow_redirects=False)
+    client.post(
+        "/data/A001/edit",
+        data={
+            "name": "Aditya Dwi Ferdianto",
+            "npm": "24012010288",
+            "angkatan": "2024",
+            "unit": "Putra",
+            "status": "Sah & Lengkap",
+            "raw_hadir": "15",
+            "raw_proker": "11",
+            "del_internal": "2",
+            "del_univ": "2",
+            "del_kwarcab": "2",
+            "del_kwarda": "0",
+            "del_kwarnas": "0",
+            "raw_prestasi": "Juara 1",
+            "raw_sku": "22",
+        },
+        follow_redirects=True,
+    )
+    client.post("/login", data={"role": "tim_formatur"}, follow_redirects=False)
+    r2_stale = client.get("/saw").data.decode("utf-8")
+    assert "Data berubah setelah Hitung SAW" in r2_stale
+    assert "Data Berubah Pasca-Hitung SAW" in r2_stale
+    assert "Dataset belum disahkan Operator Data" not in r2_stale  # masih ada 3 Perlu Verifikasi
+    assert "3 data kandidat belum terverifikasi" in r2_stale
+
+    # Hitung ulang SAW -> peringatan stale hilang
+    client.post("/saw/compute", follow_redirects=True)
+    assert "Data berubah setelah Hitung SAW" not in client.get("/saw").data.decode("utf-8")
+
+
+def test_role1_auto_increment_manual_and_excel_opsi_a(client):
+    client.post("/login", data={"role": "operator_data"}, follow_redirects=False)
+
+    # 1. Template .xlsx Raw mencantumkan petunjuk Opsi A (Kosongkan = Otomatis)
+    tpl_res = client.get("/data/template.xlsx")
+    assert tpl_res.status_code == 200
+    tpl_wb = openpyxl.load_workbook(io.BytesIO(tpl_res.data))
+    assert "Kode Alternatif (Kosongkan = Otomatis)" in str(tpl_wb["INPUT_DATA_MENTAH"].cell(1, 1).value)
+
+    # 2. Input manual dengan auto_code=1 dan kode kosong otomatis mendapat A107 lalu A108
+    base_form = {
+        "npm": "24011011107",
+        "angkatan": "2024",
+        "unit": "Putra",
+        "status": "Sah & Lengkap",
+        "raw_hadir": "14",
+        "raw_proker": "10",
+        "del_internal": "1",
+        "del_univ": "1",
+        "del_kwarcab": "0",
+        "del_kwarda": "0",
+        "del_kwarnas": "0",
+        "raw_prestasi": "Juara 3",
+        "raw_sku": "20",
+    }
+    res1 = client.post(
+        "/data/create",
+        data={**base_form, "auto_code": "1", "code": "A001", "name": "Kandidat Otomatis Satu"},
+        follow_redirects=True,
+    )
+    assert res1.status_code == 200
+    assert b"A107" in res1.data and b"Kandidat Otomatis Satu" in res1.data
+    assert b'data-next-code="A108"' in res1.data
+
+    res2 = client.post(
+        "/data/create",
+        data={**base_form, "code": "", "npm": "24011011108", "name": "Kandidat Otomatis Dua"},
+        follow_redirects=True,
+    )
+    assert res2.status_code == 200
+    assert b"A108" in res2.data and b"Kandidat Otomatis Dua" in res2.data
+    assert b'data-next-code="A109"' in res2.data
+
+    # 3. Import Excel Raw Opsi A: baris kosong & 'AUTO' auto-increment menghindari kode eksplisit A110, tetap update A002
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "INPUT_DATA_MENTAH"
+    ws.append([
+        "Kode Alternatif (Kosongkan = Otomatis)", "NPM", "Nama Lengkap", "Angkatan", "Satuan (Putra/Putri)",
+        "Hadir Latihan (0-16)", "Proker Diikuti (0-12)", "Delegasi Internal (x1)",
+        "Delegasi Univ Lain (x2)", "Delegasi Kwarcab/Ran (x3)", "Delegasi Kwarda (x4)",
+        "Delegasi Kwarnas (x5)", "Prestasi Tertinggi", "Poin SKU Pandega (0-24)",
+    ])
+    ws.append([None, "24011011109", "Impor Kosong Auto", 2024, "Putri", 12, 8, 1, 0, 0, 0, 0, "Juara 3", 18])
+    ws.append(["AUTO", "24011011111", "Impor Keyword Auto", 2025, "Putra", 10, 6, 0, 1, 0, 0, 0, "Tidak Ada / Peserta", 16])
+    ws.append(["A110", "24011011110", "Impor Eksplisit A110", 2024, "Putri", 15, 11, 1, 1, 1, 0, 0, "Juara 2", 22])
+
+    bio = io.BytesIO()
+    wb.save(bio)
+    bio.seek(0)
+    imp = client.post(
+        "/data/import",
+        data={"excel_file": (bio, "uji_auto_opsi_a.xlsx")},
+        content_type="multipart/form-data",
+        follow_redirects=True,
+    )
+    assert imp.status_code == 200
+    imp_html = imp.data.decode("utf-8")
+    assert "3 kandidat baru" in imp_html
+    assert "Impor Kosong Auto" in imp_html
+    assert "Impor Keyword Auto" in imp_html
+    assert "Impor Eksplisit A110" in imp_html
+    assert 'data-next-code="A113"' in imp_html

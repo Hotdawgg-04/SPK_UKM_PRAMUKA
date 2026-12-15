@@ -1,8 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Evaluasi &amp; Uji Sensitivitas — SPK UKM Pramuka{% endblock %}
 {% block page_title %}Evaluasi Kohort &amp; Uji Simulasi Kepekaan Bobot{% endblock %}
-{% block page_subtitle %}Menguji seberapa stabil peringkat Top-10 apabila bobot salah satu kriteria digeser ±8% selama
-diskusi Tim Formatur.{% endblock %}
+{% block page_subtitle %}Menguji seberapa stabil peringkat Top-10 apabila bobot digeser &minus;0,06 (C3) dan
+&plusmn;0,08
+pada setiap kriteria dengan total bobot tetap = 1,0000.{% endblock %}
 
 {% block header_actions %}
 <button type="button" onclick="selectSensitivityScenario('S0')"
@@ -61,7 +62,8 @@ diskusi Tim Formatur.{% endblock %}
 <!-- Simulator Card -->
 <section class="warm-card p-[16px] flex flex-col gap-[12px]">
   <div class="flex flex-wrap items-center justify-between gap-2">
-    <h2 class="text-[14px] font-semibold text-[#221811]">Simulator Cepat What-If (±8% Pengaruh Kriteria)</h2>
+    <h2 class="text-[14px] font-semibold text-[#221811]">Simulator Cepat What-If (Perubahan Bobot &minus;0,06 &amp;
+      &plusmn;0,08)</h2>
     <span id="sens-active-badge"
       class="px-[10px] py-[4px] rounded-full bg-[#FFEDD5] border border-[#FDBA74] text-[#9A3412] text-[12px]">
       Skenario Aktif: {{ active_scenario.name if active_scenario else 'S0 (Dasar)' }}
@@ -86,7 +88,7 @@ diskusi Tim Formatur.{% endblock %}
   </div>
 </section>
 
-<!-- Scenario Table -->
+<!-- Ringkasan Skenario (Paginated) -->
 <div class="warm-card overflow-hidden">
   <div class="overflow-x-auto">
     <table class="w-full text-left border-collapse text-[12px]">
@@ -131,6 +133,120 @@ diskusi Tim Formatur.{% endblock %}
     class="px-[14px] py-[10px] border-t border-[#E8DDD0] bg-[#FAF6F0] flex flex-wrap items-center justify-between gap-2 text-[12px]">
   </div>
 </div>
+
+<!-- Tabel 3: Matriks Analisis Sensitivitas Persis Sheet EVALUASI & SENSITIVITAS Excel -->
+<section class="warm-card overflow-hidden">
+  <div class="px-[18px] py-[14px] border-b border-[#E8DDD0] flex flex-wrap items-start justify-between gap-2">
+    <div>
+      <span class="text-[10px] font-bold uppercase tracking-[0.06em] text-[#7C441E]">EVALUASI &amp;
+        SENSITIVITAS</span>
+      <h2 class="text-[15px] font-semibold text-[#221811] mt-0.5">
+        Analisis Sensitivitas
+      </h2>
+    </div>
+    <span class="px-[10px] py-[3px] rounded-full bg-[#F4EDE4] text-[#5E4D40] text-[11px] font-medium">
+      S5 memakai &minus;0,06 agar bobot C3 tidak negatif
+    </span>
+  </div>
+
+  <div class="overflow-x-auto">
+    <table id="sens-matrix-table" class="w-full border-collapse text-[11px]">
+      <thead>
+        <tr
+          class="bg-[#F4EDE4] border-b border-[#E8DDD0] text-[10px] font-bold uppercase tracking-[0.04em] text-[#5E4D40]">
+          <th class="py-[9px] px-[8px] text-center border-r border-[#E8DDD0]">Idx</th>
+          <th class="py-[9px] px-[10px] text-left border-r border-[#E8DDD0] min-w-[160px]">Kriteria</th>
+          {% for sc in scenarios %}
+          <th data-sens-col="{{ sc.id }}" onclick="selectSensitivityScenario('{{ sc.id }}')"
+            class="py-[8px] px-[7px] text-right whitespace-nowrap cursor-pointer transition-colors {{ 'bg-[#FFEDD5] text-[#7C441E]' if (active_scenario and sc.id == active_scenario.id) else 'hover:bg-[#EDE2D5]' }}">
+            {{ sc.short_header }}
+          </th>
+          {% endfor %}
+        </tr>
+        <tr class="bg-[#FAF6F0] border-b border-[#E8DDD0] text-[10px] text-[#8C7A6B]">
+          <th colspan="2" class="py-[6px] px-[10px] text-left font-medium border-r border-[#E8DDD0]">Perubahan Bobot
+            (&Delta;)</th>
+          {% for sc in scenarios %}
+          <th data-sens-col="{{ sc.id }}"
+            class="py-[6px] px-[7px] text-right font-mono font-semibold whitespace-nowrap {{ 'bg-[#FFEDD5]/70 text-[#9A3412]' if (active_scenario and sc.id == active_scenario.id) else 'text-[#5E4D40]' }}">
+            {{ sc.delta_label }}
+          </th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-[#E8DDD0]">
+        {% for row in weight_matrix_rows %}
+        <tr class="{{ 'bg-[#FAF6F0]/50' if loop.index is even else 'bg-white' }}">
+          <td class="py-[8px] px-[8px] text-center font-semibold text-[#7C441E] border-r border-[#E8DDD0]">{{ row.idx }}
+          </td>
+          <td class="py-[8px] px-[10px] border-r border-[#E8DDD0] whitespace-nowrap">
+            <span class="font-semibold text-[#7C441E]">{{ row.code }}</span>
+            <span class="text-[#5E4D40]">• {{ row.label }}</span>
+          </td>
+          {% for cell in row.cells %}
+          {% set is_col_active = active_scenario and cell.scen_id == active_scenario.id %}
+          <td data-sens-col="{{ cell.scen_id }}" onclick="selectSensitivityScenario('{{ cell.scen_id }}')"
+            class="py-[8px] px-[7px] text-right font-mono tabular-nums cursor-pointer whitespace-nowrap {{ 'bg-[#FEF3C7] font-bold text-[#9A3412]' if cell.is_target else ('bg-[#FFEDD5]/50 text-[#221811]' if is_col_active else 'text-[#5E4D40]') }}">
+            {{ cell.val_str }}
+          </td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot class="border-t-2 border-[#D5C3B0] text-[11px]">
+        <tr class="bg-[#F4EDE4] font-bold text-[#221811]">
+          <td colspan="2" class="py-[8px] px-[10px] border-r border-[#E8DDD0]">Total Bobot</td>
+          {% for sc in scenarios %}
+          <td data-sens-col="{{ sc.id }}"
+            class="py-[8px] px-[7px] text-right font-mono tabular-nums whitespace-nowrap {{ 'bg-[#FFEDD5]' if (active_scenario and sc.id == active_scenario.id) else '' }}">
+            {{ sc.total_weight_str }}
+          </td>
+          {% endfor %}
+        </tr>
+        <tr class="bg-white border-t border-[#E8DDD0]">
+          <td colspan="2" class="py-[7px] px-[10px] font-medium text-[#5E4D40] border-r border-[#E8DDD0]">Peringkat 1
+            (Kode)</td>
+          {% for sc in scenarios %}
+          <td data-sens-col="{{ sc.id }}"
+            class="py-[7px] px-[7px] text-right font-mono font-semibold whitespace-nowrap {{ 'text-[#9A3412] bg-[#FFEDD5]/60' if sc.highlight else 'text-[#221811]' }}">
+            {{ sc.rank1_code }}
+          </td>
+          {% endfor %}
+        </tr>
+        <tr class="bg-[#FAF6F0]/70 border-t border-[#E8DDD0]">
+          <td colspan="2" class="py-[7px] px-[10px] font-medium text-[#5E4D40] border-r border-[#E8DDD0]">Peringkat 1
+            Berubah?</td>
+          {% for sc in scenarios %}
+          <td data-sens-col="{{ sc.id }}"
+            class="py-[7px] px-[7px] text-right font-semibold whitespace-nowrap {{ 'text-[#9A3412] bg-[#FFEDD5]/60' if sc.highlight else 'text-[#166534]' }}">
+            {{ sc.changed_short }}
+          </td>
+          {% endfor %}
+        </tr>
+        <tr class="bg-white border-t border-[#E8DDD0]">
+          <td colspan="2" class="py-[7px] px-[10px] font-medium text-[#5E4D40] border-r border-[#E8DDD0]">Top-3 Sama dgn
+            Dasar (dari 3)</td>
+          {% for sc in scenarios %}
+          <td data-sens-col="{{ sc.id }}"
+            class="py-[7px] px-[7px] text-right font-mono tabular-nums whitespace-nowrap text-[#221811]">
+            {{ sc.top3_count }}
+          </td>
+          {% endfor %}
+        </tr>
+        <tr class="bg-[#FAF6F0]/70 border-t border-[#E8DDD0]">
+          <td colspan="2" class="py-[7px] px-[10px] font-medium text-[#5E4D40] border-r border-[#E8DDD0]">Top-10 Sama
+            dgn Dasar (dari 10)</td>
+          {% for sc in scenarios %}
+          <td data-sens-col="{{ sc.id }}"
+            class="py-[7px] px-[7px] text-right font-mono tabular-nums font-semibold whitespace-nowrap text-[#166534]">
+            {{ sc.top10_count }}
+          </td>
+          {% endfor %}
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</section>
 {% endblock %}
 
 {% block scripts %}

@@ -25,7 +25,7 @@ class _KwargsInitMixin:
 
 
 def _utcnow():
-    return datetime.now(timezone.utc)
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 def format_comma_ui(val):
@@ -203,6 +203,7 @@ class AhpSession(_KwargsInitMixin, db.Model):
     is_consistent = db.Column(db.Boolean, nullable=False, default=True)
     is_locked = db.Column(db.Boolean, nullable=False, default=False)
     saw_computed = db.Column(db.Boolean, nullable=False, default=False)
+    saw_computed_at = db.Column(db.DateTime, nullable=True)
     is_active = db.Column(db.Boolean, nullable=False, default=True)
     updated_at = db.Column(db.DateTime, default=_utcnow, onupdate=_utcnow)
 
@@ -261,5 +262,6 @@ class PrivacySetting(_KwargsInitMixin, db.Model):
     anon_global = db.Column(db.Boolean, nullable=False, default=False)
     hide_npm = db.Column(db.Boolean, nullable=False, default=False)
     dataset_verified = db.Column(db.Boolean, nullable=False, default=False)
+    data_modified_at = db.Column(db.DateTime, nullable=True)
     updated_by = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
     updated_at = db.Column(db.DateTime, default=_utcnow, onupdate=_utcnow)

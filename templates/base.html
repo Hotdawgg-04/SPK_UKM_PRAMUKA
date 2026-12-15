@@ -204,6 +204,63 @@
           </span>
           {% endif %}
           {% endif %}
+
+          <!-- Live Notification Bell Dropdown -->
+          <div id="notif-wrapper" class="relative">
+            <button type="button" id="notif-bell-btn" onclick="toggleNotificationMenu(event)"
+              aria-label="Notifikasi sistem" aria-expanded="false" aria-controls="notif-dropdown"
+              class="h-[38px] px-[10px] rounded-[10px] bg-white hover:bg-[#FAF6F0] border border-[#D5C3B0] text-[#5E4D40] hover:text-[#7C441E] relative inline-flex items-center gap-[6px] cursor-pointer transition-colors">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                stroke-linecap="round" stroke-linejoin="round" class="size-[17px]">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              </svg>
+              <span id="notif-badge"
+                class="{{ '' if notif_count > 0 else 'hidden ' }}inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[#DC2626] text-white text-[10px] font-bold leading-none tabular-nums">
+                {{ notif_count }}
+              </span>
+            </button>
+
+            <div id="notif-dropdown"
+              class="hidden absolute right-0 mt-2 w-[320px] sm:w-[360px] bg-white border border-[#E5D6C5] rounded-[14px] drawer-elevated z-50 overflow-hidden">
+              <div class="bg-[#1F140E] px-4 py-3 flex items-center justify-between gap-2">
+                <span class="text-[12px] font-semibold text-[#FAF6F0]">Notifikasi Sistem</span>
+                <span id="notif-header-pill"
+                  class="px-2 py-0.5 rounded-full text-[10px] font-semibold {{ 'bg-[#FEF3C7] text-[#9A3412]' if notif_count > 0 else 'bg-[#DCFCE7] text-[#166534]' }}">
+                  {{ (notif_count ~ ' perlu perhatian') if notif_count > 0 else 'Semua siap' }}
+                </span>
+              </div>
+              <div id="notif-list" class="max-h-[340px] overflow-y-auto divide-y divide-[#F0E6DA]">
+                {% if notifications %}
+                {% for n in notifications %}
+                {% set dot_cls = 'bg-[#DC2626]' if n.level == 'danger' else ('bg-[#D97706]' if n.level == 'warning' else 'bg-[#7C441E]') %}
+                {% set chip_cls = 'bg-[#FEE2E2] text-[#991B1B] hover:bg-[#FECACA]' if n.level == 'danger' else ('bg-[#FEF3C7] text-[#9A3412] hover:bg-[#FDE68A]' if n.level == 'warning' else 'bg-[#FBF2E8] text-[#7C441E] hover:bg-[#EDE2D5]') %}
+                <div class="p-3.5 hover:bg-[#FAF6F0]/70 transition-colors flex flex-col gap-1.5">
+                  <div class="flex items-start gap-2">
+                    <span class="size-[8px] rounded-full shrink-0 mt-[5px] {{ dot_cls }}"></span>
+                    <div class="min-w-0 flex-1">
+                      <p class="text-[12px] font-semibold text-[#221811] leading-[16px]">{{ n.title }}</p>
+                      <p class="text-[11px] text-[#5E4D40] leading-[15px] mt-0.5">{{ n.detail }}</p>
+                    </div>
+                  </div>
+                  <div class="pl-[16px]">
+                    <a href="{{ n.href }}"
+                      class="inline-flex items-center gap-1 px-2.5 py-1 rounded-[7px] text-[11px] font-medium transition-colors {{ chip_cls }}">
+                      <span>{{ n.action_label }} -&gt;</span>
+                    </a>
+                  </div>
+                </div>
+                {% endfor %}
+                {% else %}
+                <div class="p-4 flex items-center gap-2.5 bg-[#DCFCE7]/40 text-[#166534] text-[12px]">
+                  <img alt="" class="size-[16px] shrink-0" src="{{ url_for('static', filename='icons/5ff9f.svg') }}" />
+                  <span>Tidak ada peringatan aktif. Semua status siap.</span>
+                </div>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+
           {% block header_actions %}{% endblock %}
         </div>
       </header>

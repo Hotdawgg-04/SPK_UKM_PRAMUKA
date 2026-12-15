@@ -254,9 +254,10 @@ def _perturb_weights_proportional(base_weights, target_idx, delta):
     """
     Rumus redistribusi proporsional persis sheet EVALUASI & SENSITIVITAS Excel:
     w'_k = w_k + delta; untuk j != k: w'_j = w_j * (1 - w'_k) / (1 - w_k) sehingga sum(w') = 1,0000.
+    Batas bawah 0,001 menjaga seluruh bobot positif sekaligus akurat untuk S5 (C3 -0,06 -> 0,004081).
     """
     wk = base_weights[target_idx]
-    wk_new = max(0.005, min(0.98, wk + delta))
+    wk_new = max(0.001, min(0.98, wk + delta))
     denom = 1.0 - wk
     new_weights = []
     for j, wj in enumerate(base_weights):
@@ -267,10 +268,20 @@ def _perturb_weights_proportional(base_weights, target_idx, delta):
     return new_weights
 
 
+# Pergeseran bobot persis Tabel 3 sheet EVALUASI & SENSITIVITAS (NEW UJI SENSI.xlsx)
+SENSITIVITY_DELTAS = [
+    (-0.08, 0.08),  # C1: S1 (-0,08), S2 (+0,08)
+    (-0.08, 0.08),  # C2: S3 (-0,08), S4 (+0,08)
+    (-0.06, 0.08),  # C3: S5 (-0,06), S6 (+0,08) — mencegah bobot C3 menjadi negatif
+    (-0.08, 0.08),  # C4: S7 (-0,08), S8 (+0,08)
+    (-0.08, 0.08),  # C5: S9 (-0,08), S10 (+0,08)
+]
+
+
 def compute_sensitivity_analysis(candidates, base_weights, cr_pct_str="0,30%", mask_anon=False):
     """
-    Hitung evaluasi kohor (2024 vs 2025) & 11 skenario sensitivitas (S0 Dasar + S1..S10 +-8%)
-    secara dinamis dari data kandidat aktif.
+    Hitung evaluasi kohor (2024 vs 2025) & 11 skenario sensitivitas (S0 Dasar + S1..S10: -0,06 & +-0,08)
+    persis Tabel 3 sheet EVALUASI & SENSITIVITAS Excel (NEW UJI SENSI.xlsx).
     """
     base_saw = compute_saw_pipeline(candidates, base_weights)
     base_rows = base_saw["rows"]
@@ -283,8 +294,10 @@ def compute_sensitivity_analysis(candidates, base_weights, cr_pct_str="0,30%", m
                 "avg_2025_str": "0,00",
                 "count_2025": 0,
                 "min_top10_overlap": 0,
+                "top10_denom": 0,
             },
             "scenarios": [],
+            "weight_matrix_rows": [],
             "active_scenario": None,
         }
 
@@ -314,16 +327,22 @@ def compute_sensitivity_analysis(candidates, base_weights, cr_pct_str="0,30%", m
             "id": "S0",
             "criterion_idx": None,
             "delta": 0.0,
+            "delta_label": "Dasar",
+            "short_header": "Dasar",
             "pill": "Dasar (SAH)",
             "name": "S0 (Referensi SAH)",
             "change": f"Bobot AHP Aktif (CR {cr_pct_str})",
             "rank1": _disp_cand(b1, short=True),
             "rank1_code": b1["code"],
             "changed": "Dasar",
+            "changed_short": "-",
             "top3": f"{len(top3_base_codes)} / {len(top3_base_codes)}",
             "top3_count": len(top3_base_codes),
             "top10": f"{len(top10_base_codes)} / {len(top10_base_codes)} Stabil",
             "top10_count": len(top10_base_codes),
+            "weights": [float(w) for w in base_weights],
+            "weights_str": [f"{w:.4f}".replace(".", ",") for w in base_weights],
+            "total_weight_str": f"{sum(base_weights):.4f}".replace(".", ","),
             "highlight": False,
             "alert": (
                 f"Kondisi dasar (S0): {_disp_cand(b1)} menempati Peringkat #1 ({b1['score_100']}), "
@@ -340,10 +359,11 @@ def compute_sensitivity_analysis(candidates, base_weights, cr_pct_str="0,30%", m
         c_short = CRITERIA_SHORT_NAMES[c_idx]
         c_code = f"C{c_idx + 1}"
         base_pct = base_weights[c_idx] * 100.0
-        for delta in (-0.08, 0.08):
+        for delta in SENSITIVITY_DELTAS[c_idx]:
             scen_num += 1
             sid = f"S{scen_num}"
-            sign_str = "-8%" if delta < 0 else "+8%"
+            pct_step = int(round(delta * 100))
+            sign_str = f"{pct_step:+d}%"
             delta_comma = f"{delta:+.2f}".replace(".", ",")
             w_new = _perturb_weights_proportional(base_weights, c_idx, delta)
             new_pct = w_new[c_idx] * 100.0
@@ -352,7 +372,8 @@ def compute_sensitivity_analysis(candidates, base_weights, cr_pct_str="0,30%", m
             s1 = s_rows[0]
             s_top3 = [r["code"] for r in s_rows[:3]]
             s_top10 = [r["code"] for r in s_rows[:10]]
-            same_top3 = sum(1 for idx_t, cd in enumerate(s_top3) if idx_t < len(top3_base_codes) and cd == top3_base_codes[idx_t])
+            # Sesuai rumus Excel SUMPRODUCT(($D<=3)*(O<=3)): irisan himpunan Top-3 tanpa syarat urutan identik
+            same_top3 = len(set(s_top3) & set(top3_base_codes))
             overlap_top10 = len(set(s_top10) & set(top10_base_codes))
             min_overlap = min(min_overlap, overlap_top10)
 
@@ -364,35 +385,58 @@ def compute_sensitivity_analysis(candidates, base_weights, cr_pct_str="0,30%", m
                     f"Temuan Skenario {sid} (Bobot {c_code} {c_short} {delta_comma}): "
                     f"Rank #1 bergeser dari {_disp_cand(b1)} ({s1_base_in_scen['score_100']}) "
                     f"menjadi {_disp_cand(s1)} ({s1['score_100']}). "
-                    f"Kesesuaian daftar Top-10: {overlap_top10}/{len(top10_base_codes)}."
+                    f"Irisan Top-3: {same_top3}/{len(top3_base_codes)} • Top-10: {overlap_top10}/{len(top10_base_codes)}."
                 )
             else:
                 alert_msg = (
                     f"Skenario {sid} ({c_code} {c_short} {delta_comma}): "
                     f"{_disp_cand(s1)} tetap bertahan di Peringkat #1 ({s1['score_100']}) "
-                    f"dengan kesamaan posisi Top-3 {same_top3}/{len(top3_base_codes)} dan Top-10 {overlap_top10}/{len(top10_base_codes)}."
+                    f"dengan irisan Top-3 {same_top3}/{len(top3_base_codes)} dan Top-10 {overlap_top10}/{len(top10_base_codes)}."
                 )
 
             item = {
                 "id": sid,
                 "criterion_idx": c_idx,
                 "delta": delta,
+                "delta_label": delta_comma,
+                "short_header": f"{sid} ({c_code} {delta_comma})",
                 "pill": f"{sid}: {c_short} {sign_str}",
                 "name": f"{sid} ({c_code} {c_short} {delta_comma})",
                 "change": f"{c_short} {base_pct:.1f}% → {new_pct:.1f}%".replace(".", ","),
                 "rank1": _disp_cand(s1, short=True),
                 "rank1_code": s1["code"],
                 "changed": "YA (Geser)" if rank1_shifted else "Tidak",
+                "changed_short": "Ya" if rank1_shifted else "Tidak",
                 "top3": f"{same_top3} / {len(top3_base_codes)}",
                 "top3_count": same_top3,
                 "top10": f"{overlap_top10} / {len(top10_base_codes)} {'Stabil' if overlap_top10 == len(top10_base_codes) else 'Berubah'}",
                 "top10_count": overlap_top10,
+                "weights": [float(w) for w in w_new],
+                "weights_str": [f"{w:.4f}".replace(".", ",") for w in w_new],
+                "total_weight_str": f"{sum(w_new):.4f}".replace(".", ","),
                 "highlight": rank1_shifted,
                 "alert": alert_msg,
             }
             if rank1_shifted and first_shifted is None:
                 first_shifted = item
             scenarios.append(item)
+
+    # Baris C1-C5 untuk Tabel 3 (Matriks Bobot Analisis Sensitivitas) persis Excel
+    weight_matrix_rows = []
+    for c_idx in range(5):
+        weight_matrix_rows.append({
+            "idx": c_idx + 1,
+            "code": f"C{c_idx + 1}",
+            "label": CRITERIA_FULL_NAMES[c_idx].split(" ", 1)[1],
+            "cells": [
+                {
+                    "scen_id": sc["id"],
+                    "val_str": sc["weights_str"][c_idx],
+                    "is_target": sc["criterion_idx"] == c_idx,
+                }
+                for sc in scenarios
+            ],
+        })
 
     active_scen = first_shifted if first_shifted is not None else scenarios[0]
     return {
@@ -406,8 +450,19 @@ def compute_sensitivity_analysis(candidates, base_weights, cr_pct_str="0,30%", m
             "top10_denom": len(top10_base_codes),
         },
         "scenarios": scenarios,
+        "weight_matrix_rows": weight_matrix_rows,
         "active_scenario": active_scen,
     }
+
+
+def compute_next_candidate_code(existing_codes) -> str:
+    """Hasilkan kode kandidat berurutan berikutnya (mis. max A107 -> A108) minimal 3 digit."""
+    max_num = 0
+    for raw in existing_codes or ():
+        text = str(raw or "").strip().upper()
+        if text.startswith("A") and text[1:].isdigit():
+            max_num = max(max_num, int(text[1:]))
+    return f"A{max_num + 1:03d}"
 
 
 def generate_raw_template_xlsx(sample_candidates):
@@ -417,7 +472,7 @@ def generate_raw_template_xlsx(sample_candidates):
     ws.title = "INPUT_DATA_MENTAH"
 
     headers = [
-        "Kode Alternatif",
+        "Kode Alternatif (Kosongkan = Otomatis)",
         "NPM",
         "Nama Lengkap",
         "Angkatan",
@@ -466,6 +521,7 @@ def generate_raw_template_xlsx(sample_candidates):
 
     guide_ws = wb.create_sheet("PANDUAN_SKALA")
     guide_ws.append(["Kriteria", "Input Mentah (Giat Ops / Tekpram)", "Rumus Konversi Otomatis SPK"])
+    guide_ws.append(["Kode Alternatif (Kolom A)", "Kosongkan (atau isi AUTO) untuk kandidat baru; isi kode lama (A001..) untuk ubah data", "Otomatis berurutan setelah kode terbesar di SQLite"])
     guide_ws.append(["C1 Kehadiran Latihan", "Jumlah kehadiran (0 s.d. 16 pertemuan)", "(Hadir / 16) x 100%"])
     guide_ws.append(["C2 Partisipasi Proker", "Jumlah kepanitiaan SK proker (0 s.d. 12)", "(Proker / 12) x 100%"])
     guide_ws.append(["C3 Penugasan Delegasi", "Frekuensi delegasi per 5 tingkatan", "Int*1 + Univ*2 + Kwarcab*3 + Kwarda*4 + Kwarnas*5"])

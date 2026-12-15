@@ -11,12 +11,14 @@ Menegakkan RBAC 2 Role Ketat sesuai PRD Versi 3.0:
   Audit Rumus Excel -> Uji Sensitivitas Dinamis -> Shortlist 8 Besar Final -> Ekspor .xlsx Terbuka.
 """
 
+from datetime import datetime, timezone
 from functools import wraps
 import os
 from flask import (
     Flask,
     flash,
     jsonify,
+    make_response,
     redirect,
     render_template,
     request,
@@ -57,6 +59,7 @@ from spk_engine import (
     build_pairwise_from_matrix_form,
     build_pairwise_from_sliders,
     compute_ahp_matrix,
+    compute_next_candidate_code,
     compute_saw_pipeline,
     compute_sensitivity_analysis,
     convert_raw_to_criteria,
@@ -412,6 +415,116 @@ def operator_required(view):
     return wrapped
 
 
+def _utcnow_naive():
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+def _compute_saw_is_stale(priv: PrivacySetting, ahp_sess: AhpSession) -> bool:
+    if not ahp_sess.saw_computed or not priv.data_modified_at:
+        return False
+    if ahp_sess.saw_computed_at is None:
+        return True
+    return priv.data_modified_at > ahp_sess.saw_computed_at
+
+
+def _build_notifications(
+    role_key: str,
+    priv: PrivacySetting,
+    ahp_sess: AhpSession,
+    issue_count: int,
+    shortlist_count: int,
+) -> list:
+    """Bangun daftar notifikasi live dari state SQLite sesuai peran (tanpa tabel log terpisah)."""
+    items = []
+    saw_is_stale = _compute_saw_is_stale(priv, ahp_sess)
+
+    if role_key == "operator_data":
+        if issue_count > 0:
+            items.append({
+                "level": "warning",
+                "title": f"{issue_count} data kandidat perlu verifikasi",
+                "detail": "Periksa kandidat berstatus Perlu Verifikasi sebelum data disahkan.",
+                "href": url_for("data_candidates"),
+                "action_label": "Tinjau Data",
+            })
+        if not priv.dataset_verified:
+            items.append({
+                "level": "warning" if issue_count == 0 else "info",
+                "title": "Dataset belum ditandai terverifikasi",
+                "detail": "Klik Tandai Terverifikasi di halaman Data Mentah agar Tim Formatur tahu data sudah final.",
+                "href": url_for("data_candidates"),
+                "action_label": "Buka Data Mentah",
+            })
+        return items
+
+    # Role 2 (Tim Formatur / BPH): Status Verifikasi Data + 3 Poin Kesiapan & Sinkronisasi Keputusan
+    if issue_count > 0:
+        items.append({
+            "level": "warning",
+            "title": f"{issue_count} data kandidat belum terverifikasi",
+            "detail": "Operator Data masih memiliki kandidat berstatus Perlu Verifikasi. Tinjau sebelum penetapan akhir.",
+            "href": url_for("data_candidates"),
+            "action_label": "Lihat Data",
+        })
+    elif not priv.dataset_verified:
+        items.append({
+            "level": "warning",
+            "title": "Dataset belum disahkan Operator Data",
+            "detail": "Ada pembaruan atau data belum ditandai terverifikasi oleh Role 1 (Tekpram & Giat Ops).",
+            "href": url_for("data_candidates"),
+            "action_label": "Cek Data",
+        })
+
+    # A.1 — Data berubah setelah Hitung SAW terakhir
+    if saw_is_stale:
+        items.append({
+            "level": "danger",
+            "title": "Data berubah setelah Hitung SAW",
+            "detail": "Data kandidat diperbarui pasca-perhitungan terakhir. Hitung ulang SAW & perbarui Shortlist 8 Besar.",
+            "href": url_for("saw_ranking"),
+            "action_label": "Hitung Ulang SAW",
+        })
+
+    # A.2 — Gate tahapan AHP & SAW
+    if not ahp_sess.is_locked and not ahp_sess.is_consistent:
+        cr_pct_disp = f"{ahp_sess.cr * 100:.2f}%".replace(".", ",")
+        items.append({
+            "level": "danger",
+            "title": f"Matriks AHP tidak konsisten (CR {cr_pct_disp})",
+            "detail": "CR melebihi batas 10%. Perbaiki perbandingan kriteria sebelum mengunci bobot AHP.",
+            "href": url_for("ahp_priority"),
+            "action_label": "Perbaiki AHP",
+        })
+    elif not ahp_sess.is_locked:
+        items.append({
+            "level": "warning",
+            "title": "Bobot AHP belum dikunci",
+            "detail": "Kunci bobot kriteria AHP (CR ≤ 10%) terlebih dahulu untuk membuka perhitungan SAW.",
+            "href": url_for("ahp_priority"),
+            "action_label": "Kunci AHP",
+        })
+    elif not ahp_sess.saw_computed:
+        items.append({
+            "level": "info",
+            "title": "SAW belum dihitung",
+            "detail": "Bobot AHP sudah terkunci sah. Tekan Hitung Peringkat SAW Sekarang untuk memperoleh klasemen.",
+            "href": url_for("saw_ranking"),
+            "action_label": "Hitung SAW",
+        })
+
+    # A.3 — Shortlist 8 Besar Final belum dikonfirmasi
+    if ahp_sess.is_locked and ahp_sess.saw_computed and shortlist_count == 0:
+        items.append({
+            "level": "info",
+            "title": "Shortlist 8 Besar belum dikonfirmasi",
+            "detail": "Hasil SAW sudah tersedia, namun daftar 8 Besar Final belum disimpan ke database.",
+            "href": url_for("plotting"),
+            "action_label": "Konfirmasi 8 Besar",
+        })
+
+    return items
+
+
 def register_routes(flask_app: Flask):
     @flask_app.context_processor
     def inject_ui_context():
@@ -425,6 +538,16 @@ def register_routes(flask_app: Flask):
         c2024 = Alternative.query.filter_by(angkatan=2024).count()
         c2025 = Alternative.query.filter_by(angkatan=2025).count()
         c2023 = Alternative.query.filter(Alternative.angkatan <= 2023).count()
+        issue_count = Alternative.query.filter_by(status="Perlu Verifikasi").count()
+        shortlist_count = CandidateShortlist.query.filter_by(
+            session_id=ahp_sess.id, stage="top8_final"
+        ).count()
+        saw_is_stale = _compute_saw_is_stale(priv, ahp_sess)
+        notifications = (
+            _build_notifications(role_key, priv, ahp_sess, issue_count, shortlist_count)
+            if current_user.is_authenticated
+            else []
+        )
 
         live_meta = {
             "total_candidates": total_cands,
@@ -441,8 +564,12 @@ def register_routes(flask_app: Flask):
             "privacy_anon": bool(priv.anon_global),
             "privacy_hide_npm": bool(priv.hide_npm),
             "dataset_verified": bool(priv.dataset_verified),
+            "issue_count_global": issue_count,
+            "saw_is_stale": saw_is_stale,
             "ahp_locked": bool(ahp_sess.is_locked),
             "saw_computed": bool(ahp_sess.saw_computed),
+            "notifications": notifications,
+            "notif_count": len(notifications),
         }
 
     @flask_app.route("/")
@@ -482,13 +609,20 @@ def register_routes(flask_app: Flask):
                 return redirect(url_for("data_candidates"))
             return redirect(url_for("dashboard"))
 
-        return render_template("login.html", roles=ROLE_META)
+        resp = make_response(render_template("login.html", roles=ROLE_META))
+        resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        resp.headers["Pragma"] = "no-cache"
+        resp.headers["Expires"] = "0"
+        return resp
 
     @flask_app.route("/logout")
     def logout():
         logout_user()
         session.clear()
-        return redirect(url_for("login"))
+        resp = make_response(redirect(url_for("login")))
+        resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        resp.headers["Pragma"] = "no-cache"
+        return resp
 
     @flask_app.route("/ganti-password", methods=["GET", "POST"])
     @login_required_db
@@ -555,11 +689,13 @@ def register_routes(flask_app: Flask):
         priv = get_privacy_setting()
         candidates = query_all_candidate_dicts(anon=priv.anon_global, hide_npm=priv.hide_npm)
         issue_count = sum(1 for c in candidates if c["status"] == "Perlu Verifikasi")
+        next_candidate_code = compute_next_candidate_code(c["code"] for c in candidates)
         return render_template(
             "data_candidates.html",
             active_nav="data",
             candidates=candidates,
             issue_count=issue_count,
+            next_candidate_code=next_candidate_code,
             prestasi_options=list(PRESTASI_ORDINAL_MAP.keys()),
         )
 
@@ -603,15 +739,33 @@ def register_routes(flask_app: Flask):
         priv.dataset_verified = True
         priv.updated_by = current_user.id
         db.session.commit()
+        ahp_sess = get_active_ahp_session()
+        issue_count = Alternative.query.filter_by(status="Perlu Verifikasi").count()
+        shortlist_count = CandidateShortlist.query.filter_by(
+            session_id=ahp_sess.id, stage="top8_final"
+        ).count()
+        notifs = _build_notifications(get_current_role(), priv, ahp_sess, issue_count, shortlist_count)
         if request.headers.get("X-Requested-With") == "XMLHttpRequest" or request.accept_mimetypes.best == "application/json":
-            return jsonify({"ok": True, "verified": True})
+            return jsonify({
+                "ok": True,
+                "verified": True,
+                "issue_count": issue_count,
+                "notif_count": len(notifs),
+                "notifications": notifs,
+            })
         flash("Status verifikasi dataset berhasil disimpan ke database.", "success")
         return redirect(url_for("data_candidates"))
 
     @flask_app.route("/data/create", methods=["POST"])
     @operator_required
     def data_create():
-        rec, err = parse_raw_candidate_form(request.form)
+        form_data = request.form.to_dict()
+        raw_code = form_data.get("code", "").strip().upper()
+        if form_data.get("auto_code") == "1" or not raw_code or raw_code == "AUTO":
+            existing_codes = [row[0] for row in Alternative.query.with_entities(Alternative.code).all()]
+            form_data["code"] = compute_next_candidate_code(existing_codes)
+
+        rec, err = parse_raw_candidate_form(form_data)
         if err:
             flash(err, "error")
             return redirect(url_for("data_candidates"))
@@ -623,6 +777,7 @@ def register_routes(flask_app: Flask):
         db.session.add(alt)
         priv = get_privacy_setting()
         priv.dataset_verified = False
+        priv.data_modified_at = _utcnow_naive()
         db.session.commit()
 
         flash(
@@ -654,6 +809,8 @@ def register_routes(flask_app: Flask):
         for key, val in rec.items():
             if key != "code":
                 setattr(alt, key, val)
+        priv.dataset_verified = False
+        priv.data_modified_at = _utcnow_naive()
         db.session.commit()
 
         flash(f"Data mentah {alt.code} diperbarui di SQLite & nilai kriteria dihitung ulang.", "success")
@@ -667,6 +824,9 @@ def register_routes(flask_app: Flask):
             CandidateShortlist.query.filter_by(alternative_id=alt.id).delete()
             removed_code, removed_name = alt.code, alt.name
             db.session.delete(alt)
+            priv = get_privacy_setting()
+            priv.dataset_verified = False
+            priv.data_modified_at = _utcnow_naive()
             db.session.commit()
             flash(f"Kandidat {removed_code} ({removed_name}) telah dihapus dari database.", "success")
         return redirect(url_for("data_candidates"))
@@ -694,6 +854,7 @@ def register_routes(flask_app: Flask):
             db.session.delete(a)
         priv = get_privacy_setting()
         priv.dataset_verified = False
+        priv.data_modified_at = _utcnow_naive()
         db.session.commit()
 
         flash(f"{removed_count} kandidat terpilih telah dihapus dari database.", "success")
@@ -730,6 +891,7 @@ def register_routes(flask_app: Flask):
         res = compute_ahp_matrix(mat)
         ahp_sess.created_by = current_user.id
         ahp_sess.saw_computed = False
+        ahp_sess.saw_computed_at = None
         _save_matrix_to_session(ahp_sess, mat, res)
         db.session.commit()
 
@@ -765,6 +927,7 @@ def register_routes(flask_app: Flask):
         if not res["is_consistent"]:
             ahp_sess.is_locked = False
             ahp_sess.saw_computed = False
+            ahp_sess.saw_computed_at = None
             CandidateShortlist.query.filter_by(session_id=ahp_sess.id).delete()
             db.session.commit()
             cr_pct_disp = f"{res['cr'] * 100:.2f}%".replace(".", ",")
@@ -776,6 +939,7 @@ def register_routes(flask_app: Flask):
 
         ahp_sess.is_locked = True
         ahp_sess.saw_computed = False
+        ahp_sess.saw_computed_at = None
         CandidateShortlist.query.filter_by(session_id=ahp_sess.id).delete()
         db.session.commit()
         flash("Bobot AHP berhasil dikunci ke SQLite (CR ≤ 10%). Silakan jalankan perhitungan SAW.", "success")
@@ -787,6 +951,7 @@ def register_routes(flask_app: Flask):
         ahp_sess = get_active_ahp_session()
         ahp_sess.is_locked = False
         ahp_sess.saw_computed = False
+        ahp_sess.saw_computed_at = None
         CandidateShortlist.query.filter_by(session_id=ahp_sess.id).delete()
         db.session.commit()
         flash("Kunci bobot AHP dibuka untuk penyesuaian ulang. Hitung ulang SAW setelah mengunci kembali.", "success")
@@ -800,6 +965,7 @@ def register_routes(flask_app: Flask):
         res = compute_ahp_matrix(mat)
         ahp_sess.is_locked = False
         ahp_sess.saw_computed = False
+        ahp_sess.saw_computed_at = None
         _save_matrix_to_session(ahp_sess, mat, res)
         CandidateShortlist.query.filter_by(session_id=ahp_sess.id).delete()
         db.session.commit()
@@ -847,6 +1013,7 @@ def register_routes(flask_app: Flask):
             return redirect(url_for("ahp_priority"))
 
         ahp_sess.saw_computed = True
+        ahp_sess.saw_computed_at = _utcnow_naive()
         ahp_bundle = build_ahp_bundle(ahp_sess)
         all_cands = query_all_candidate_dicts(anon=False, hide_npm=False)
         sens_res = compute_sensitivity_analysis(
@@ -904,6 +1071,7 @@ def register_routes(flask_app: Flask):
             "sensitivity.html",
             active_nav="sens",
             scenarios=sens_res["scenarios"],
+            weight_matrix_rows=sens_res["weight_matrix_rows"],
             cohort_stats=sens_res["cohort_stats"],
             active_scenario=sens_res["active_scenario"],
         )

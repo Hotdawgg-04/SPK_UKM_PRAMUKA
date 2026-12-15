@@ -72,12 +72,12 @@
       <!-- Spacer to vertically balance card with left hero -->
       <div class="hidden lg:block h-[24px]"></div>
 
-      <form method="POST" action="{{ url_for('login') }}"
+      <form method="POST" action="{{ url_for('login') }}" autocomplete="off"
         class="relative z-10 w-full max-w-[448px] bg-white border border-[#E5D6C5] rounded-[16px] overflow-hidden login-card-elevated">
         <div class="p-[30px] sm:p-[34px] flex flex-col gap-[20px]">
           <div class="flex flex-col gap-[4px]">
-            <h2 class="text-[23px] font-bold leading-[29px] tracking-[-0.015em] text-[#221811]">
-              Masuk Portal SPK Formatur
+            <h2 class="text-[23px] font-bold leading-[29px] tracking-[-0.015em] text-[#221811] text-center">
+              Log In
             </h2>
             <p class="text-[12px] leading-[18px] text-[#5E4D40]">
               Masuk sesuai akun peran Operator Data atau Tim Formatur.
@@ -86,7 +86,8 @@
 
           {% with messages = get_flashed_messages(with_categories=true) %}
           {% if messages %}
-          <div class="bg-[#FEE2E2] border border-[#FCA5A5] text-[#991B1B] rounded-[10px] px-[12px] py-[9px] text-[12px]">
+          <div
+            class="bg-[#FEE2E2] border border-[#FCA5A5] text-[#991B1B] rounded-[10px] px-[12px] py-[9px] text-[12px]">
             {{ messages[-1][1] }}
           </div>
           {% endif %}
@@ -116,9 +117,9 @@
                   <circle cx="12" cy="8" r="4" />
                   <path d="M4 20c1.6-3.4 4.8-5 8-5s6.4 1.6 8 5" />
                 </svg>
-                <input id="login-username" name="username" type="text" value="formatur.ketua@racana"
-                  autocomplete="username"
-                  class="w-full bg-[#FAF6F0] border border-[#D5C3B0] rounded-[10px] pl-[38px] pr-[12px] py-[10px] text-[13px] text-[#221811] focus:outline-none focus:border-[#7C441E] focus:ring-2 focus:ring-[#7C441E]/15 transition-shadow" />
+                <input id="login-username" name="username" type="text" value="" required
+                  placeholder="Masukkan username pengurus" autocomplete="off" autocapitalize="none" spellcheck="false"
+                  class="w-full bg-[#FAF6F0] border border-[#D5C3B0] rounded-[10px] pl-[38px] pr-[12px] py-[10px] text-[13px] text-[#221811] placeholder:text-[#A39282] focus:outline-none focus:border-[#7C441E] focus:ring-2 focus:ring-[#7C441E]/15 transition-shadow" />
               </div>
             </div>
 
@@ -131,9 +132,9 @@
                   <rect x="4" y="11" width="16" height="10" rx="2" />
                   <path d="M8 11V7a4 4 0 0 1 8 0v4" />
                 </svg>
-                <input id="login-password" name="password" type="password" value="pramuka2026"
-                  autocomplete="current-password"
-                  class="w-full bg-[#FAF6F0] border border-[#D5C3B0] rounded-[10px] pl-[38px] pr-[42px] py-[10px] text-[13px] text-[#221811] focus:outline-none focus:border-[#7C441E] focus:ring-2 focus:ring-[#7C441E]/15 transition-shadow" />
+                <input id="login-password" name="password" type="password" value="" required
+                  placeholder="Masukkan kata sandi" autocomplete="new-password"
+                  class="w-full bg-[#FAF6F0] border border-[#D5C3B0] rounded-[10px] pl-[38px] pr-[42px] py-[10px] text-[13px] text-[#221811] placeholder:text-[#A39282] focus:outline-none focus:border-[#7C441E] focus:ring-2 focus:ring-[#7C441E]/15 transition-shadow" />
                 <button type="button" onclick="toggleLoginPassword(this)"
                   aria-label="Tampilkan atau sembunyikan kata sandi"
                   class="absolute right-[10px] top-1/2 -translate-y-1/2 p-1 rounded-[6px] text-[#8C7A6B] hover:text-[#7C441E] cursor-pointer transition-colors">
@@ -177,22 +178,31 @@
       const input = document.getElementById('login-role-input');
       const b1 = document.getElementById('btn-role-1');
       const b2 = document.getElementById('btn-role-2');
-      const user = document.getElementById('login-username');
       const submitLabel = document.getElementById('login-submit-label');
       input.value = role;
 
       if (role === 'operator_data') {
         b1.className = 'flex-1 py-[9px] rounded-[9px] text-[13px] bg-[#7C441E] text-white font-medium shadow-sm transition-all cursor-pointer';
         b2.className = 'flex-1 py-[9px] rounded-[9px] text-[12px] text-[#5E4D40] font-normal transition-all cursor-pointer hover:text-[#221811]';
-        user.value = 'giatops.admin@racana';
-        if (submitLabel) submitLabel.textContent = 'Masuk ke Data Mentah';
+        if (submitLabel) submitLabel.textContent = 'Masuk sebagai Operator Data';
       } else {
         b2.className = 'flex-1 py-[9px] rounded-[9px] text-[13px] bg-[#7C441E] text-white font-medium shadow-sm transition-all cursor-pointer';
         b1.className = 'flex-1 py-[9px] rounded-[9px] text-[12px] text-[#5E4D40] font-normal transition-all cursor-pointer hover:text-[#221811]';
-        user.value = 'formatur.ketua@racana';
-        if (submitLabel) submitLabel.textContent = 'Masuk ke Dashboard SPK';
+        if (submitLabel) submitLabel.textContent = 'Masuk sebagai Tim Formatur';
       }
     }
+
+    function clearLoginFields() {
+      const u = document.getElementById('login-username');
+      const p = document.getElementById('login-password');
+      if (u) u.value = '';
+      if (p) p.value = '';
+    }
+
+    // Pastikan kolom selalu kosong saat kembali ke halaman login (termasuk bfcache tombol Back)
+    window.addEventListener('pageshow', () => {
+      clearLoginFields();
+    });
 
     function toggleLoginPassword(btnEl) {
       const inp = document.getElementById('login-password');

@@ -18,6 +18,24 @@
 {% endblock %}
 
 {% block content %}
+{% if saw_is_stale and ahp_locked and saw_computed %}
+<div
+  class="bg-[#FEE2E2] border border-[#FCA5A5] rounded-[12px] px-[16px] py-[11px] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+  <div class="flex items-start sm:items-center gap-[10px]">
+    <img alt="" class="size-[18px] shrink-0 mt-0.5 sm:mt-0" src="{{ url_for('static', filename='icons/4d1c7.svg') }}" />
+    <p class="text-[12px] leading-[17px] text-[#991B1B]">
+      <strong>Data Berubah Pasca-Hitung SAW:</strong> Operator Data memperbarui data kandidat setelah perhitungan
+      terakhir. Hitung ulang SAW agar peringkat terbaru tetap akurat.
+    </p>
+  </div>
+  <form method="POST" action="{{ url_for('saw_compute') }}" class="shrink-0">
+    <button type="submit"
+      class="bg-[#991B1B] hover:bg-[#7F1D1D] text-white rounded-[9px] px-[13px] py-[7px] text-[12px] font-medium cursor-pointer">
+      Hitung Ulang SAW
+    </button>
+  </form>
+</div>
+{% endif %}
 {% if not ahp_locked %}
 <!-- Gate 1: AHP Belum Dikunci -->
 <div

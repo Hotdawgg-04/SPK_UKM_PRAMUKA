@@ -7,6 +7,97 @@ function toggleMobileSidebar() {
   sb.classList.toggle('flex');
 }
 
+function _escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function closeNotificationMenu() {
+  const dd = document.getElementById('notif-dropdown');
+  const btn = document.getElementById('notif-bell-btn');
+  if (dd) dd.classList.add('hidden');
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+}
+
+function toggleNotificationMenu(evt) {
+  if (evt) evt.stopPropagation();
+  const dd = document.getElementById('notif-dropdown');
+  const btn = document.getElementById('notif-bell-btn');
+  if (!dd || !btn) return;
+  const willOpen = dd.classList.contains('hidden');
+  dd.classList.toggle('hidden', !willOpen);
+  btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+}
+
+function _renderNotificationDropdown(items) {
+  const list = Array.isArray(items) ? items : [];
+  const count = list.length;
+  const badge = document.getElementById('notif-badge');
+  const pill = document.getElementById('notif-header-pill');
+  const container = document.getElementById('notif-list');
+
+  if (badge) {
+    badge.textContent = String(count);
+    badge.classList.toggle('hidden', count === 0);
+  }
+  if (pill) {
+    pill.textContent = count > 0 ? `${count} perlu perhatian` : 'Semua siap';
+    pill.className = count > 0
+      ? 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#FEF3C7] text-[#9A3412]'
+      : 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#DCFCE7] text-[#166534]';
+  }
+  if (!container) return;
+
+  if (count === 0) {
+    container.innerHTML = `
+      <div class="p-4 flex items-center gap-2.5 bg-[#DCFCE7]/40 text-[#166534] text-[12px]">
+        <img alt="" class="size-[16px] shrink-0" src="/static/icons/5ff9f.svg" />
+        <span>Tidak ada peringatan aktif. Semua status siap.</span>
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = list.map((n) => {
+    const dotCls = n.level === 'danger' ? 'bg-[#DC2626]' : n.level === 'warning' ? 'bg-[#D97706]' : 'bg-[#7C441E]';
+    const chipCls = n.level === 'danger'
+      ? 'bg-[#FEE2E2] text-[#991B1B] hover:bg-[#FECACA]'
+      : n.level === 'warning'
+        ? 'bg-[#FEF3C7] text-[#9A3412] hover:bg-[#FDE68A]'
+        : 'bg-[#FBF2E8] text-[#7C441E] hover:bg-[#EDE2D5]';
+    return `
+      <div class="p-3.5 hover:bg-[#FAF6F0]/70 transition-colors flex flex-col gap-1.5">
+        <div class="flex items-start gap-2">
+          <span class="size-[8px] rounded-full shrink-0 mt-[5px] ${dotCls}"></span>
+          <div class="min-w-0 flex-1">
+            <p class="text-[12px] font-semibold text-[#221811] leading-[16px]">${_escapeHtml(n.title)}</p>
+            <p class="text-[11px] text-[#5E4D40] leading-[15px] mt-0.5">${_escapeHtml(n.detail)}</p>
+          </div>
+        </div>
+        <div class="pl-[16px]">
+          <a href="${_escapeHtml(n.href)}"
+            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-[7px] text-[11px] font-medium transition-colors ${chipCls}">
+            <span>${_escapeHtml(n.action_label)} -&gt;</span>
+          </a>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+document.addEventListener('click', (evt) => {
+  const wrapper = document.getElementById('notif-wrapper');
+  if (wrapper && !wrapper.contains(evt.target)) {
+    closeNotificationMenu();
+  }
+});
+
+document.addEventListener('keydown', (evt) => {
+  if (evt.key === 'Escape') closeNotificationMenu();
+});
+
 function togglePasswordVisibility(inputId, btnEl) {
   const inp = document.getElementById(inputId);
   if (!inp) return;
@@ -185,16 +276,20 @@ function openCandidateCreateModal() {
   const title = document.getElementById('crud-modal-title');
   const submitBtn = document.getElementById('crud-submit-btn');
   const codeInp = document.getElementById('crud-code');
+  const autoCodeInp = document.getElementById('crud-auto-code');
+  const codeHint = document.getElementById('crud-code-hint');
   if (!modal || !form) return;
 
   form.action = '/data/create';
   if (title) title.textContent = 'Tambah Kandidat Baru (Input Data Mentah)';
   if (submitBtn) submitBtn.textContent = 'Simpan & Konversi Data';
+  if (autoCodeInp) autoCodeInp.value = '1';
   if (codeInp) {
-    codeInp.readOnly = false;
-    codeInp.classList.remove('opacity-70');
-    codeInp.value = 'A107';
+    codeInp.readOnly = true;
+    codeInp.value = modal.getAttribute('data-next-code') || 'A107';
+    codeInp.className = 'w-full bg-[#F4EDE4] border border-[#D5C3B0] rounded-[9px] px-3 py-2 text-[13px] font-semibold text-[#7C441E] cursor-not-allowed';
   }
+  if (codeHint) codeHint.textContent = 'Otomatis berurutan dari database';
   _setVal('crud-npm', '');
   _setVal('crud-name', '');
   _setVal('crud-angkatan', '2024');
@@ -228,16 +323,20 @@ function openCandidateEditModal(cand) {
   const title = document.getElementById('crud-modal-title');
   const submitBtn = document.getElementById('crud-submit-btn');
   const codeInp = document.getElementById('crud-code');
+  const autoCodeInp = document.getElementById('crud-auto-code');
+  const codeHint = document.getElementById('crud-code-hint');
   if (!modal || !form || !cand) return;
 
   form.action = `/data/${cand.code}/edit`;
   if (title) title.textContent = `Edit Data Mentah Kandidat ${cand.code}`;
   if (submitBtn) submitBtn.textContent = 'Perbarui & Konversi Data';
+  if (autoCodeInp) autoCodeInp.value = '0';
   if (codeInp) {
     codeInp.value = cand.code || '';
     codeInp.readOnly = true;
-    codeInp.classList.add('opacity-70');
+    codeInp.className = 'w-full bg-[#F4EDE4] border border-[#D5C3B0] rounded-[9px] px-3 py-2 text-[13px] font-semibold text-[#5E4D40] opacity-80 cursor-not-allowed';
   }
+  if (codeHint) codeHint.textContent = 'Kode kandidat tetap saat edit';
   _setVal('crud-npm', cand.npm ?? '');
   _setVal('crud-name', cand.real_name ?? cand.name ?? '');
   _setVal('crud-angkatan', cand.angkatan ?? '2024');
@@ -288,6 +387,7 @@ function closeExcelImportModal() {
 
 function markDataVerified() {
   const banner = document.getElementById('validation-banner');
+  const icon = document.getElementById('validation-banner-icon');
   const text = document.getElementById('validation-banner-text');
   const btn = document.getElementById('verify-btn-label');
   fetch('/data/verify', {
@@ -295,12 +395,24 @@ function markDataVerified() {
     headers: { 'X-Requested-With': 'XMLHttpRequest' },
   })
     .then((res) => (res.ok ? res.json() : Promise.reject(res)))
-    .then(() => {
+    .then((data) => {
+      const issueCount = Number(data?.issue_count || 0);
       if (banner && text && btn) {
-        banner.className = 'bg-[#DCFCE7] border border-[#86EFAC] rounded-[12px] px-[16px] py-[12px] flex flex-col md:flex-row md:items-center md:justify-between gap-3';
-        text.className = 'text-[12px] leading-[17px] text-[#166534]';
-        text.textContent = 'Terverifikasi di SQLite: Operator Data telah memeriksa data mentah dan konversi C1–C5 agar siap diolah Tim Formatur.';
+        if (issueCount === 0) {
+          banner.className = 'bg-[#DCFCE7] border-[#86EFAC] border rounded-[12px] px-[16px] py-[12px] flex flex-col md:flex-row md:items-center md:justify-between gap-3';
+          if (icon) icon.src = '/static/icons/5ff9f.svg';
+          text.className = 'text-[12px] leading-[17px] text-[#166534]';
+          text.textContent = 'Terverifikasi di SQLite: Operator Data telah memeriksa data mentah dan konversi C1–C5 agar siap diolah Tim Formatur.';
+        } else {
+          banner.className = 'bg-[#FFEDD5] border-[#FDBA74] border rounded-[12px] px-[16px] py-[12px] flex flex-col md:flex-row md:items-center md:justify-between gap-3';
+          if (icon) icon.src = '/static/icons/4d1c7.svg';
+          text.className = 'text-[12px] leading-[17px] text-[#9A3412]';
+          text.textContent = `Dataset sudah ditandai selesai, namun masih terdapat ${issueCount} kandidat berstatus Perlu Verifikasi. Tinjau kembali agar data benar-benar bersih.`;
+        }
         btn.textContent = 'Sudah Diverifikasi';
+      }
+      if (Array.isArray(data?.notifications)) {
+        _renderNotificationDropdown(data.notifications);
       }
       showToast('Status verifikasi dataset disimpan ke SQLite.');
     })
@@ -713,6 +825,22 @@ function selectSensitivityScenario(scenId) {
   const activeRow = document.querySelector(`#sens-table-body tr[data-scen-row="${scenId}"]`);
   if (activeRow && window.__tablePaginators['sens-table-body']) {
     jumpPaginatorToRow('sens-table-body', activeRow);
+  }
+
+  // Sorot kolom skenario aktif pada Tabel 3 (Matriks Bobot Analisis Sensitivitas)
+  const matrixTable = document.getElementById('sens-matrix-table');
+  if (matrixTable) {
+    matrixTable.querySelectorAll('[data-sens-col]').forEach((cell) => {
+      const colId = cell.getAttribute('data-sens-col');
+      cell.classList.toggle('ring-1', colId === scenId);
+      cell.classList.toggle('ring-inset', colId === scenId);
+      cell.classList.toggle('ring-[#F59E0B]', colId === scenId);
+    });
+    matrixTable.querySelectorAll('thead tr:first-child th[data-sens-col]').forEach((th) => {
+      const isAct = th.getAttribute('data-sens-col') === scenId;
+      th.classList.toggle('bg-[#FFEDD5]', isAct);
+      th.classList.toggle('text-[#7C441E]', isAct);
+    });
   }
 }
 
